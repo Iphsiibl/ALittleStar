@@ -68,8 +68,24 @@
     <div id="atlas-nav" role="group" aria-label="太阳系工具">
       <button type="button" id="atlas-title" aria-pressed="true">太阳系</button>
       <button type="button" id="phase-tab" aria-pressed="false">月相日历</button>
+      <button type="button" id="plan-tab" aria-pressed="false">观测时段</button>
     </div>
     <p class="sub" id="atlas-place"></p>
+    <div id="plan-view" hidden>
+      <label for="plan-object">观测目标</label>
+      <select id="plan-object"></select>
+      <div id="events">
+        <div>升起<strong id="rise"></strong></div>
+        <div>上中天<strong id="transit"></strong></div>
+        <div>落下<strong id="set"></strong></div>
+      </div>
+      <p class="sub">按所选日期和几何地平线计算，— 表示当天无此事件。</p>
+      <div class="best-row">
+        <div><span>推荐时刻</span><strong id="best-result"></strong></div>
+        <button type="button" id="visit-best">前往观测</button>
+      </div>
+      <p class="sub">从本日正午到次日正午，每 15 分钟比较一次。选太阳低于 −6°、目标不低于 5° 时，目标最高的时刻。未考虑天气和光污染。</p>
+    </div>
     <div id="phase-calendar" hidden>
       <div class="atlas-detail">
         <canvas id="phase-disc" width="360" height="360" aria-hidden="true"></canvas>
@@ -139,6 +155,7 @@
 <script src="astronomy.js"></script>
 <script src="vendor/astronomy.js"></script>
 <script src="solar.js"></script>
+<script src="planner.js"></script>
 <script src="discs.js"></script>
 <script src="sky.js"></script>
 <script src="controls.js"></script>
