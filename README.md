@@ -1,8 +1,14 @@
 # ALittleStar · 四季星空
 
-在世界地图上选一个观测点，拖动视角环顾夜空，看看同一片天空随季节怎样变化。
+**[打开四季星空 · Launch the planetarium ↗](https://iphsiibl.github.io/ALittleStar/)**　手机和电脑都能用，无需登录或安装。
 
-[打开湖畔星空](https://iphsiibl.github.io/ALittleStar/) · [查看十轮更新和每轮建议](UPDATES.md)
+同一晚，在北京和悉尼能看到哪些星星？点右上角的地点，在世界地图上换个位置。拖动天空、滚轮或双指缩放，点一颗亮星看看它的故事，或按播放键看四季轮转。
+
+Explore the night sky from anywhere on Earth. Drag to look around, scroll or pinch to zoom, then tap a star or planet. Play through the seasons or check the Moon’s phase. The interface is in Chinese.
+
+[![北京夏夜的星空、上弦月和湖面倒影 · Open the interactive sky map](.github/lakeside.png)](https://iphsiibl.github.io/ALittleStar/)
+
+[查看十轮更新和每轮建议](UPDATES.md)
 
 ## 看月亮和行星
 
