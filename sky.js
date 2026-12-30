@@ -34,7 +34,9 @@
     c.clearRect(0,0,144,144);c.strokeStyle='#8aaad46e';c.lineWidth=1.5;
     c.beginPath();c.arc(72,72,69,0,tau);c.stroke();
     c.setLineDash([2,8]);c.beginPath();c.arc(72,72,58,0,tau);c.stroke();c.setLineDash([]);
-    glow(c,72,72,59,o.color,.23);orb(c,72,72,10,o.color,o.id===-31);
+    glow(c,72,72,59,o.color,.23);
+    if(o.solar)drawBodyDisc(c,72,72,o.id==='Saturn'?29:53,o,Solar.brightLimb(o));
+    else orb(c,72,72,10,o.color,o.id===-31);
   }
   // In the local frame x points east, y north and z to the zenith.
   function camera(az,alt) {
@@ -44,6 +46,13 @@
   function rotate(v,{sa,ca,sp,cp}) {
     const f=v.north*ca+v.east*sa;
     return [v.east*ca-v.north*sa,v.up*cp-f*sp,f*cp+v.up*sp];
+  }
+  // Differentiate the stereographic camera projection in the direction of
+  // the luminous limb. The Sun can be behind the camera or below the horizon.
+  function projectedLight(s,cam,x,y,z){
+    const [a,b,d]=rotate(s.sun,cam);
+    const dot=x*a+y*b+z*d;
+    return atan2(y*(dot+d)-b*(1+z),a*(1+z)-x*(dot+d));
   }
   class SkyView {
     constructor(canvas,onLoad) {
@@ -226,16 +235,12 @@
         const [dx,dy,dz]=rotate(s,cam);
         if(1+dz<.001)continue;
         const x=w/2+dx*lens/(1+dz),y=h/2-dy*lens/(1+dz);
-        const r=s.id==='Moon'?11*this.zoom**.35:clamp(4-s.mag*.5,1.85,6)*this.zoom**.23;
+        const r=s.id==='Moon'?13*this.zoom**.51:clamp(4-s.mag*.5,1.85,6)*this.zoom**.23;
         if(x< -r||x>w+r||y< -r||y>h+r)continue;
         this.targets.push({x,y,s,r});
         if(s.id==='Moon'){
-          glow(c,x,y,r*4,s.color,.27*s.lit);
-          c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle='#333950';c.fill();
-          c.save();c.translate(x,y);if(s.phase>180)c.scale(-1,1);
-          c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);
-          c.ellipse(0,0,r*abs(1-2*s.lit),r,0,Math.PI/2,-Math.PI/2,s.lit<.5);
-          c.fillStyle=s.color;c.fill();c.restore();
+          glow(c,x,y,r*5,s.color,.38*s.lit);
+          drawBodyDisc(c,x,y,r,s,projectedLight(s,cam,dx,dy,dz));
         }else orb(c,x,y,r,s.color);
       }
       this.mark();

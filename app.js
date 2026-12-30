@@ -69,7 +69,8 @@
     if(target){
       ui.tip.textContent=target.s.note[0];
       const width=ui.tip.offsetWidth;
-      const left=target.x+22+width<sky.w?target.x+22:target.x-width-22;
+      const gap=Math.max(22,(target.r||0)+9);
+      const left=target.x+gap+width<sky.w?target.x+gap:target.x-width-gap;
       ui.tip.style.left=clamp(left,4,sky.w-width-4)+'px';
       ui.tip.style.top=clamp(target.y-15,4,sky.h-35)+'px';
     }

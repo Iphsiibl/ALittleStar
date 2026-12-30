@@ -27,13 +27,21 @@
   }
   function positions(ms,lat,lon){
     const time=A.MakeTime(new Date(ms)),observer=new A.Observer(lat,lon,0);
+    const sun=direction('Sun',time,observer);
     return bodies.map(([id,cn,color,description])=>{
       const moon=id==='Moon', phase=moon?A.MoonPhase(time):null;
       const light=A.Illumination(id,time);
-      return {id,solar:true,color,note:[cn,id,moon?'地球的卫星':'行星',description],
+      return {id,solar:true,sun,color,note:[cn,id,moon?'地球的卫星':'行星',description],
         ...direction(id,time,observer),mag:light.mag,lit:light.phase_fraction,phase,
         phaseName:moon?phaseName(phase):null};
     });
   }
-  window.Solar={positions,direction,phaseName};
+  // Direction of the sun in a tangent plane, rightward then downward
+  // with the observer's zenith at the top of the disc.
+  function brightLimb(s){
+    const a=(s.sun.az-s.az)*rad,p=s.alt*rad,b=s.sun.alt*rad;
+    return Math.atan2(Math.sin(p)*Math.cos(b)*Math.cos(a)-Math.cos(p)*Math.sin(b),
+                      Math.cos(b)*Math.sin(a));
+  }
+  window.Solar={positions,direction,phaseName,brightLimb};
 })();

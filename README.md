@@ -19,6 +19,7 @@
 ```sh
 node tests/astronomy.test.cjs
 node tests/projection.test.cjs
+node tests/ephemeris.test.cjs
 ```
 
 ## 发布到 GitHub Pages
