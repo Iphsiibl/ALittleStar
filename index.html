@@ -80,6 +80,9 @@
         <div>落下<strong id="set"></strong></div>
       </div>
       <p class="sub">按所选日期和几何地平线计算，— 表示当天无此事件。</p>
+      <canvas id="altitude" aria-label="从正午到次日正午的高度曲线，金色段位于地平线上方"></canvas>
+      <input id="track-time" type="range" min="0" max="96" step="1" aria-label="选择观测时刻">
+      <div id="track-pick"><output id="track-reading" for="track-time"></output><button type="button" id="visit-picked" class="accept">定位</button></div>
       <div class="best-row">
         <div><span>推荐时刻</span><strong id="best-result"></strong></div>
         <button type="button" id="visit-best">前往观测</button>
@@ -156,6 +159,7 @@
 <script src="vendor/astronomy.js"></script>
 <script src="solar.js"></script>
 <script src="planner.js"></script>
+<script src="altitude.js"></script>
 <script src="discs.js"></script>
 <script src="sky.js"></script>
 <script src="controls.js"></script>

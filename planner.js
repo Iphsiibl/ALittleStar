@@ -35,9 +35,9 @@
     return samples;
   }
 
-  function best(id, startMs, lat, lon) {
+  function best(id, startMs, lat, lon, samples = track(id, startMs, lat, lon)) {
     let highest = null;
-    for (const sample of track(id, startMs, lat, lon)) {
+    for (const sample of samples) {
       if (sample.sun < -6 && sample.alt >= 5 && (!highest || sample.alt > highest.alt)) {
         highest = sample;
       }

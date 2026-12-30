@@ -48,6 +48,27 @@
     }
     const selector=$('#plan-object');
     const clock=hour=>pad(Math.floor(hour))+':'+pad(Math.floor(hour*60+1e-6)%60);
+    const chart=$('#altitude'),slider=$('#track-time'),pick=$('#visit-picked');
+    let samples=[],hourAt;
+    function drawTrack(){
+      if(!dialog.open||mode!=='plan'||!samples.length)return;
+      const n=slider.valueAsNumber,{ms,alt,sun}=samples[n];
+      hourAt=drawAltitude(chart,samples,12,12+n/4);
+      const {date,lon}=api.state(),local=Astro.utcToSolar(ms,lon);
+      const status=alt<0?'地平线下':sun>=0?'白天':sun>=-6?'晨昏':'夜间';
+      const reading=(date===local.date?'当日 ':'次日 ')+clock(local.hour)+' · '+alt.toFixed(1)+'° · '+status;
+      $('#track-reading').textContent=reading;slider.setAttribute('aria-valuetext',reading);
+      pick.disabled=alt<0||!inRange(local.date);
+      pick.onclick=()=>{dialog.close();api.at(ms);api.center(active)};
+    }
+    function scrub(e){
+      if(!hourAt)return;
+      slider.value=Math.round(4*hourAt(e));drawTrack();
+    }
+    chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);scrub(e)};
+    chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))scrub(e)};
+    slider.oninput=drawTrack;
+    new ResizeObserver(drawTrack).observe(chart);
     function renderPlan(){
       const {date,lat,lon}=api.state();
       selector.value=active;
@@ -57,7 +78,10 @@
         $('#'+name).textContent=local?(local.date===date?clock(local.hour):'24:00'):'—';
       }
       const start=Astro.solarToUtc(date,12,lon);
-      const best=Planner.best(active,start,lat,lon);
+      samples=Planner.track(active,start,lat,lon);
+      const best=Planner.best(active,start,lat,lon,samples);
+      slider.value=best?samples.indexOf(best):36;
+      drawTrack();
       const when=best&&Astro.utcToSolar(best.ms,lon);
       const visit=$('#visit-best');
       visit.hidden=!best||!inRange(when.date);
@@ -71,6 +95,7 @@
       $('#plan-tab').setAttribute('aria-pressed',String(mode==='plan'));
       $('#phase-calendar').hidden=mode!=='calendar';$('#system-view').hidden=mode!=='system';
       $('#plan-view').hidden=mode!=='plan';
+      $('.atlas-end').hidden=mode==='plan';
       const {bodies,place,date,time,sun}=api.state();
       $('#atlas-place').textContent=place+' · '+date+' '+time+' 地方平太阳时';
       const s=bodies.find(o=>o.id===active);
