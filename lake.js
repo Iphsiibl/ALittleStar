@@ -6,6 +6,7 @@
     constructor(canvas){
       this.canvas=canvas;
       this.c=canvas.getContext('2d');
+      this.shore=new Shore(document.getElementById('shore'),document.getElementById('wildlife'));
       this.mirror=document.createElement('canvas');
       this.enabled=true;
       this.season=1;
@@ -31,13 +32,14 @@
       const margin=.072+.078*clamp((view.zoom-1)*2);
       const y=round(h*(.5+margin)+lens*tan(alt*PI/360));
       this.visible=this.enabled&&y<h;
+      const daylight=clamp((frame.sun.alt+11)/16);
+      this.shore.layout(view,y,this.season,daylight,this.enabled);
       canvas.hidden=!this.enabled||y-height>h;
       if(canvas.hidden)return;
       if(canvas.width!==view.canvas.width||canvas.height!==view.canvas.height){
         canvas.width=view.canvas.width;canvas.height=view.canvas.height;
         mirror.width=w;mirror.height=h;
       }
-      const daylight=clamp((frame.sun.alt+11)/16);
       const span=720/PI*atan(w/(2*lens));
       this.props={w,h,y,lens,az,alt,span,daylight,quick};
       c.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
@@ -101,6 +103,7 @@
         }
       }
       c.restore();
+      this.shore.animate(t);
     }
   }
   window.Lakeside=Lakeside;
