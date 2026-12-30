@@ -21,6 +21,7 @@
   const seasonDates=['05-01','07-21','10-24','02-01'];
   const atlas=mountAtlas({
     stop,compass,center:id=>focusObject(sky.objects.find(s=>s.id===id)),
+    at:ms=>{instant=ms;refresh()},
     state:()=>({ms:instant,...location,place:location.name||coordinates(),
       date:localTime().date,time:formatHour(localTime().hour),bodies:sky.bodies,sun:sky.frame.sun.alt})
   });

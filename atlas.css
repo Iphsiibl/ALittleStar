@@ -47,3 +47,24 @@
   #als-sky #daylight { left:auto; right:12px; top:79px; transform:none; white-space:normal; max-width:calc(100% - 162px); font-size:11px }
 }
 @media(max-height:510px) { #als-sky #solar-open { top:61px } }
+#als-sky #atlas-nav { display:flex; gap:4px; margin:-5px 28px 0 -8px }
+#als-sky #atlas-nav button { font-size:16px; padding:4px 10px; border-radius:10px; color:var(--muted) }
+#als-sky #atlas-nav button[aria-pressed="true"] { color:var(--gold); background:#ffdc9b12 }
+#phase-calendar .atlas-detail { margin-top:14px }
+#phase-disc { width:min(32cqw,164px); height:auto; filter:drop-shadow(0 0 22px #cce5ff28) }
+#phase-calendar #phase-ratio { color:var(--gold); margin:6px 0 }
+#phase-calendar h3 { font-size:14px; font-weight:500; margin:17px 0 8px }
+#phase-calendar .week { display:flex; align-items:center }
+#als-sky #phase-calendar .week>button { padding:0; min-width:24px; font-size:23px; color:var(--muted) }
+#phase-days,#quarters { display:grid; flex:1; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px }
+#als-sky #phase-days button,#als-sky #quarters button { flex-direction:column; padding:7px 0; gap:4px; min-width:0; border-radius:11px; font-size:13px; border:1px solid transparent }
+#phase-days canvas { width:min(100%,40px); height:auto }
+#als-sky #phase-days button[aria-pressed="true"] { color:var(--gold); background:#ffdca319; border-color:#f4d08d82 }
+#quarters { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+#als-sky #quarters button { align-items:flex-start; color:var(--ink); padding:9px 11px; border-color:var(--edge) }
+#quarters span { color:var(--muted); font-size:12px }
+@container(max-width:530px) {
+  #quarters { grid-template-columns:1fr 1fr }
+  #als-sky #quarters button { padding:5px 7px; gap:0 }
+  #phase-days { gap:0 }
+}

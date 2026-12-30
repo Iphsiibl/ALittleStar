@@ -8,11 +8,52 @@
   window.mountAtlas=function(api){
     const $=q=>document.querySelector('#als-sky '+q);
     const dialog=$('#atlas'),list=$('#atlas-planets'),center=$('#center-body');
-    let active='Moon';
+    let active='Moon',calendar=false;
+    const day=86400000, pad=n=>String(n).padStart(2,'0');
+    const inRange=date=>date>='1901-01-01'&&date<='2099-12-31';
+    function renderCalendar(moon){
+      const {ms,date,lat,lon}=api.state();
+      disc($('#phase-disc'),moon);
+      $('#phase-title').textContent=moon.phaseName;
+      $('#phase-ratio').textContent='亮面占比 '+(moon.lit*100).toFixed(1)+'%';
+      $('#phase-distance').textContent='距你约 '+(moon.dist*14959.78707).toFixed(1)+' 万公里';
+      const days=$('#phase-days');
+      days.replaceChildren();
+      for(let i=-3;i<=3;i++){
+        const t=ms+i*day,local=Astro.utcToSolar(t,lon);
+        const item=document.createElement('button'),icon=document.createElement('canvas');
+        const s=i===0?moon:Solar.positions(t,lat,lon,'Moon')[0];
+        item.type='button';item.disabled=!inRange(local.date);
+        item.setAttribute('aria-pressed',String(i===0));
+        item.setAttribute('aria-label',local.date+' '+s.phaseName);
+        icon.width=icon.height=96;disc(icon,s);
+        item.append(icon,local.date.slice(8));days.append(item);
+        item.onclick=()=>api.at(t);
+      }
+      for(const [selector,n] of [['#before-week',-7],['#after-week',7]]){
+        const b=$(selector),t=ms+n*day;
+        b.disabled=!inRange(Astro.utcToSolar(t,lon).date);b.onclick=()=>api.at(t);
+      }
+      const quarters=$('#quarters');quarters.replaceChildren();
+      let event=Astronomy.SearchMoonQuarter(new Date(Astro.solarToUtc(date,0,lon)));
+      for(let i=0;i<4;i++,event=Astronomy.NextMoonQuarter(event)){
+        const t=event.time.date.getTime(),local=Astro.utcToSolar(t+30000,lon);
+        const item=document.createElement('button'),label=document.createElement('span');
+        const minute=Math.floor(local.hour*60);
+        item.type='button';item.disabled=!inRange(local.date);
+        label.textContent=local.date.slice(5).replace('-','/')+' '+pad(Math.floor(minute/60))+':'+pad(minute%60);
+        item.append(Solar.phaseName(event.quarter*90),label);quarters.append(item);
+        item.onclick=()=>api.at(Astro.solarToUtc(local.date,minute/60,lon));
+      }
+    }
     function render(){
+      $('#atlas-title').setAttribute('aria-pressed',String(!calendar));
+      $('#phase-tab').setAttribute('aria-pressed',String(calendar));
+      $('#phase-calendar').hidden=!calendar;$('#system-view').hidden=calendar;
       const {bodies,place,date,time,sun}=api.state();
       $('#atlas-place').textContent=place+' · '+date+' '+time+' 地方平太阳时';
       const s=bodies.find(o=>o.id===active);
+      if(calendar)renderCalendar(s);
       for(const button of list.children){
         const item=bodies.find(o=>o.id===button.dataset.id);
         disc(button.querySelector('canvas'),item);
@@ -29,6 +70,8 @@
       $('#disc-state').textContent=s.alt<0?'当前位于地平线下':sun>=0?'白天，星位供参考':'视星等 '+s.mag.toFixed(2);
       center.disabled=s.alt<0;
     }
+    $('#phase-tab').onclick=()=>{calendar=true;active='Moon';render()};
+    $('#atlas-title').onclick=()=>{calendar=false;render()};
     function update(){
       const {bodies}=api.state(),moon=bodies.find(b=>b.id==='Moon');
       disc($('#solar-open canvas'),moon);

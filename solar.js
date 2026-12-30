@@ -25,10 +25,10 @@
     const r=Math.cos(alt*rad);
     return {az,alt,dist:eq.dist,east:r*Math.sin(az*rad),north:r*Math.cos(az*rad),up:Math.sin(alt*rad)};
   }
-  function positions(ms,lat,lon){
+  function positions(ms,lat,lon,only=null){
     const time=A.MakeTime(new Date(ms)),observer=new A.Observer(lat,lon,0);
     const sun=direction('Sun',time,observer);
-    return bodies.map(([id,cn,color,description])=>{
+    return bodies.filter(([id])=>!only||id===only).map(([id,cn,color,description])=>{
       const moon=id==='Moon', phase=moon?A.MoonPhase(time):null;
       const light=A.Illumination(id,time);
       return {id,solar:true,sun,color,note:[cn,id,moon?'地球的卫星':'行星',description],
