@@ -1,0 +1,121 @@
+body { margin:0; background:#050c19 }
+#als-sky {
+  --ink:#f0f6ff; --gold:#ffdfa3; --muted:#b9cce4; --edge:#b9d5ff3b; --glass:rgba(9,23,44,.82);
+  --gutter:clamp(18px,3vw,48px);
+  color-scheme:dark; color:var(--ink); background:#050c19;
+  position:relative; width:100%; height:100vh; height:100dvh; isolation:isolate; overflow:hidden;
+  font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; container-type:inline-size;
+}
+#als-sky * { box-sizing:border-box }
+#als-sky [hidden] { display:none !important }
+#als-sky svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none }
+#als-sky .symbols { display:none }
+#als-sky button, #als-sky input { margin:0; color:inherit; font:inherit; background:none; border:none }
+#als-sky button { display:inline-flex; justify-content:center; align-items:center; gap:9px; border-radius:30px; min-height:42px; min-width:42px; padding:0 13px; cursor:pointer; transition:background .18s; white-space:nowrap }
+#als-sky button:hover { background:#c7e1ff20 }
+#als-sky button:focus-visible,#als-sky input:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
+#firmament { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
+#als-sky .top,#als-sky .bottom { display:flex; align-items:center; justify-content:space-between; position:absolute; left:0; right:0; padding:26px var(--gutter); pointer-events:none; gap:12px; text-shadow:0 1px 8px #020814 }
+#als-sky .top { top:0; background:linear-gradient(#030919a3,transparent); padding-top:max(env(safe-area-inset-top),24px) }
+#als-sky .brand { display:flex; align-items:center; gap:12px; font:normal 25px Georgia,'Times New Roman',serif; color:var(--gold); letter-spacing:.5px; white-space:nowrap }
+#als-sky .brand svg { width:38px; height:38px }
+#als-sky .observer,#als-sky .tools,#als-sky .seasons,#als-sky #star-card { pointer-events:auto; background:var(--glass); border:1px solid var(--edge); border-radius:30px; box-shadow:0 4px 24px #0002; backdrop-filter:blur(16px) }
+#als-sky .observer { display:flex; align-items:center; padding:2px 4px; font-variant-numeric:tabular-nums }
+#als-sky .observer svg { color:var(--gold); width:18px; height:18px }
+#als-sky #place::after { content:""; height:16px; border-left:1px solid var(--edge); position:relative; left:13px }
+#als-sky .tools { position:absolute; right:var(--gutter); top:48%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; padding:4px; gap:4px }
+#als-sky .tools button { padding:0; width:44px; height:44px; flex-direction:column; gap:2px; font-size:11px }
+#als-sky #find { height:52px }
+#als-sky .tools button[aria-pressed="true"] { color:var(--gold); background:#feca6721 }
+#als-sky .bottom { bottom:0; padding-bottom:max(env(safe-area-inset-bottom),26px); background:linear-gradient(transparent,#020815c9); color:var(--muted); font-size:13px; display:grid; grid-template-columns:1fr auto 1fr }
+#als-sky .bearing { font-variant-numeric:tabular-nums; display:flex; gap:13px; align-items:center }
+#als-sky .bearing b { color:var(--ink); font-size:15px; font-weight:500 }
+#als-sky .bearing span { border-left:1px solid var(--edge); padding-left:13px }
+#als-sky .seasons { padding:5px; display:flex; align-items:center; gap:3px; color:var(--ink); font-size:15px }
+#als-sky .seasons button { width:54px; height:42px }
+#als-sky .seasons #play { width:44px; padding:0; color:var(--gold) }
+#als-sky .seasons button[data-season][aria-pressed="true"],#als-sky button.accept { color:#132136; background:var(--gold); font-weight:600 }
+#als-sky .hint { text-align:right; color:#d0def1 }
+#als-sky .touch { display:none }
+#als-sky #daylight { position:absolute; top:90px; left:50%; transform:translateX(-50%); color:var(--gold); background:#101e35e6; border-radius:20px; font-size:12px; padding:6px 14px; pointer-events:none; white-space:nowrap }
+#als-sky #hover-name { position:absolute; pointer-events:none; line-height:28px; padding:0 11px; white-space:nowrap; letter-spacing:1px; background:#09152fee; border:1px solid #f8d6a95e; border-radius:9px; color:var(--gold); font-weight:500 }
+#als-sky #star-card { position:absolute; bottom:112px; left:var(--gutter); padding:22px 23px 18px; width:min(370px,100% - 2 * var(--gutter)); border-radius:21px; background:#0b182df2; box-shadow:0 10px 42px #0207154a }
+#als-sky .card-head { display:flex; align-items:center; gap:13px; padding-right:12px }
+#medallion { width:57px; height:57px; flex:none }
+#als-sky h2,#als-sky p { margin:0; color:inherit }
+#als-sky h2 { font-size:20px; font-weight:500; line-height:1.5; letter-spacing:.7px }
+#als-sky em { font:italic 16px Georgia,serif; color:var(--gold); letter-spacing:0; display:inline-block }
+#als-sky .meta,#als-sky .sub { font-size:13px; color:var(--muted); margin-top:5px }
+#als-sky #story { margin:15px 0; line-height:1.8 }
+#als-sky .reading { display:flex; justify-content:space-between; border-top:1px solid var(--edge); padding-top:13px; color:#ccdbef; font-size:12px; font-variant-numeric:tabular-nums }
+#als-sky .close { position:absolute; top:8px; right:8px; color:var(--muted); padding:0 }
+#als-sky dialog { width:min(420px, 100% - 24px); max-height:calc(100% - 24px); background:#0b172c; margin:auto; border:1px solid var(--edge); border-radius:22px; color:var(--ink); padding:24px; box-shadow:0 24px 100px #01051699; overscroll-behavior:contain }
+#als-sky dialog::backdrop { background:#01061292; backdrop-filter:blur(5px) }
+#als-sky #map-dialog { width:min(760px,100% - 24px) }
+#als-sky #world { display:block; width:100%; aspect-ratio:2; margin-top:18px; border-radius:12px; touch-action:manipulation }
+#als-sky .credit { color:#92a7c4; text-align:right; font:11px/2 system-ui,sans-serif }
+#als-sky form { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-top:15px }
+#als-sky form label { flex:1; min-width:0; color:var(--muted); font-size:13px }
+#als-sky #moment label { min-width:120px }
+#als-sky label input:not([type="checkbox"]) { width:100%; display:block; background:#030c1d; color:var(--ink); border:1px solid var(--edge); border-radius:10px; margin-top:6px; font-size:16px; font-variant-numeric:tabular-nums; height:44px; padding:6px 9px; min-width:0 }
+#als-sky .same-time { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:17px; font-size:13px }
+#als-sky .same-time span { color:var(--muted) }
+#als-sky .same-time input { width:17px; height:17px; accent-color:var(--gold) }
+#als-sky .action-row { display:flex; width:100%; justify-content:space-between; margin-top:7px }
+#als-sky .action-row #now { color:var(--gold) }
+#als-sky button.accept { height:44px; padding:0 24px; border-radius:12px }
+#als-sky #catalog { margin-top:14px; display:grid; max-height:52vh; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#345070 transparent }
+#als-sky #catalog button { display:grid; grid-template-columns:12px 1fr auto; border-radius:10px; text-align:left; gap:12px; min-height:47px; font-size:15px }
+#als-sky #catalog i { width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor }
+#als-sky #catalog small { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums }
+@media (pointer:coarse) { #als-sky .mouse { display:none } #als-sky .touch { display:inline } }
+@container (max-width:820px) {
+  #als-sky .top { padding-top:max(env(safe-area-inset-top),16px) }
+  #als-sky .bottom { grid-template-columns:1fr auto; padding-bottom:max(env(safe-area-inset-bottom),18px); gap:11px }
+  #als-sky .hint { grid-row:1; grid-column:2; font-size:12px }
+  #als-sky .seasons { grid-row:2; grid-column:span 2; justify-self:center }
+  #als-sky .brand { font-size:20px; gap:7px }
+  #als-sky .brand svg { width:31px; height:31px }
+  #als-sky .bearing { font-size:12px; gap:9px }
+  #als-sky .bearing b { font-size:13px }
+  #als-sky .bearing span { padding-left:9px }
+  #als-sky #star-card { bottom:117px }
+}
+@container (max-width:570px) {
+  #als-sky .brand span { display:none }
+  #als-sky .observer { font-size:12px; padding:1px }
+  #als-sky .observer button { gap:6px; padding:0 11px }
+  #als-sky #place::after { left:11px }
+  #als-sky .observer svg { width:16px; height:16px }
+  #als-sky .tools { right:12px; padding:2px; gap:0; top:40% }
+  #als-sky .tools button { width:42px; height:42px }
+  #als-sky .seasons button { width:48px }
+  #als-sky .seasons { padding:4px }
+  #als-sky .top { gap:6px; padding-inline:12px }
+  #als-sky .bottom { padding-inline:13px; gap:9px }
+  #als-sky .hint { font-size:11px }
+  #als-sky #star-card { padding:16px 17px; bottom:112px }
+  #als-sky #story { margin:10px 0; font-size:13px }
+  #als-sky .card-head { gap:9px }
+  #als-sky #medallion { width:45px; height:45px }
+  #als-sky .meta { font-size:12px }
+  #als-sky h2 { font-size:18px }
+  #als-sky .reading { padding-top:10px }
+  #als-sky dialog { padding:18px }
+  #als-sky form { gap:8px }
+  #als-sky button.accept { padding-inline:14px }
+}
+@container (max-width:410px) {
+  #als-sky .bearing span { display:none }
+  #als-sky #clock svg { display:none }
+  #als-sky .observer button { padding-inline:8px }
+  #als-sky #place::after { left:8px }
+}
+@media (max-height:510px) {
+  #als-sky .top { padding-block:7px }
+  #als-sky .bottom { padding-block:7px; display:flex; justify-content:space-around }
+  #als-sky .hint { display:none }
+  #als-sky #star-card { bottom:69px; padding:12px; max-height:calc(100% - 130px); overflow:auto }
+  #als-sky #story { margin:6px 0 }
+  #als-sky #daylight { top:60px }
+}

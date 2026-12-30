@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050d1e">
+  <meta name="description" content="在世界地图任选一个地点，拖动视角探索四季夜空，认识恒星和仙女座星系。">
+  <title>A Little Star · 四季星空</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="als-sky" aria-label="四季星空">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-earth" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6M10 6v8m-4-4h8"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><circle cx="4" cy="8" r="2"/><circle cx="18" cy="4" r="2"/><circle cx="15" cy="19" r="2"/><path d="M6 7.5 16 4.5m1.6 1.5-2.2 11m-1.9.5-8-8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4v16l14-8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+  </svg>
+  <canvas id="firmament" aria-label="三维星空，拖动环顾，滚轮或双指缩放。也可用寻星列表选择天体。"></canvas>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="19" cy="22" rx="20" ry="6.8" transform="rotate(-36 19 22)" stroke-width="1.15"/><path stroke="none" fill="currentColor" d="M19 2C20 17 21.5 19.5 34 20.5C21.5 21.5 20 24 19 38C18 24 16.5 21.5 4 20.5C16.5 19.5 18 17 19 2ZM32 1L33.3 5.3L37.5 6.5L33.3 7.7L32 12L30.7 7.7L26.5 6.5Z"/></svg>
+      <span>A Little Star</span>
+    </div>
+    <div class="observer">
+      <button type="button" id="place" aria-haspopup="dialog"><svg><use href="#i-earth"/></svg><span></span></button>
+      <button type="button" id="clock" aria-haspopup="dialog"><svg><use href="#i-clock"/></svg><span></span></button>
+    </div>
+  </header>
+  <div id="daylight" hidden></div>
+  <div id="hover-name" hidden></div>
+  <div class="tools">
+    <button type="button" id="find" aria-label="寻星" aria-haspopup="dialog"><svg><use href="#i-find"/></svg><span>寻星</span></button>
+    <button type="button" id="lines" aria-label="星群连线" aria-pressed="true" title="星群连线"><svg><use href="#i-line"/></svg></button>
+    <button type="button" id="home" aria-label="回到推荐视角" title="回到推荐视角"><svg><use href="#i-home"/></svg></button>
+  </div>
+  <aside id="star-card" aria-live="polite" hidden>
+    <button type="button" class="close" aria-label="关闭星卡"><svg><use href="#i-close"/></svg></button>
+    <div class="card-head">
+      <canvas id="medallion" width="144" height="144" aria-hidden="true"></canvas>
+      <div><h2><span id="object-name"></span> <em id="latin"></em></h2><div class="meta" id="taxonomy"></div></div>
+    </div>
+    <p id="story"></p>
+    <div class="reading"><span id="bearing"></span><span id="height"></span><span id="mag"></span></div>
+  </aside>
+  <footer class="bottom">
+    <div class="bearing"><b id="direction"></b><span id="elevation"></span></div>
+    <div class="seasons" aria-label="四季轮转" role="group">
+      <button type="button" id="play" aria-label="播放四季轮转" aria-pressed="false" title="播放四季轮转"><svg><use href="#i-play"/></svg></button>
+      <button type="button" data-season="0">春</button><button type="button" data-season="1">夏</button>
+      <button type="button" data-season="2">秋</button><button type="button" data-season="3">冬</button>
+    </div>
+    <div class="hint"><span class="mouse">拖动环顾 · 悬停认星 · 点击看介绍</span><span class="touch">拖动环顾 · 双指缩放 · 点亮星看介绍</span></div>
+  </footer>
+  <dialog id="map-dialog" aria-labelledby="map-title">
+    <button class="close" type="button" aria-label="关闭地图"><svg><use href="#i-close"/></svg></button>
+    <h2 id="map-title">选择观测地点</h2>
+    <p class="sub">在地图上点一下，即可从那里仰望星空。</p>
+    <canvas id="world" aria-label="世界地图，也可以在下方输入经纬度"></canvas>
+    <div class="credit">Natural Earth 4.1.0 · world-atlas 2.0.2</div>
+    <form id="coords">
+      <label>纬度 ° <input name="lat" type="number" step="any" min="-90" max="90" required></label>
+      <label>经度 ° <input name="lon" type="number" step="any" min="-180" max="180" required></label>
+      <button type="submit" class="accept">前往</button>
+    </form>
+    <p class="sub">南纬、西经填负数。北纬、东经填正数。</p>
+    <label class="same-time"><input type="checkbox" id="same-utc"> 保持全球同一时刻 <span>（默认保持当地太阳时）</span></label>
+  </dialog>
+  <dialog id="time-dialog" aria-labelledby="time-title">
+    <button class="close" type="button" aria-label="关闭时间选择"><svg><use href="#i-close"/></svg></button>
+    <h2 id="time-title">观测时间</h2>
+    <p class="sub">采用地方平太阳时，按经度换算，与当地钟表时间可能不同。</p>
+    <form id="moment">
+      <label>日期<input type="date" name="date" min="1901-01-01" max="2099-12-31" required></label>
+      <label>时间<input type="time" name="hour" required></label>
+      <div class="action-row"><button type="button" id="now">此时此刻</button><button type="submit" class="accept">应用</button></div>
+    </form>
+  </dialog>
+  <dialog id="list-dialog" aria-labelledby="list-title">
+    <button class="close" type="button" aria-label="关闭寻星"><svg><use href="#i-close"/></svg></button>
+    <h2 id="list-title">寻星</h2>
+    <p class="sub">此时位于当地地平线上方的精选天体，按高度排列。</p>
+    <div id="catalog"></div>
+  </dialog>
+</main>
+<script src="data/stars.js"></script>
+<script src="data/milkyway.js"></script>
+<script src="data/coast.js"></script>
+<script src="world.js"></script>
+<script src="astronomy.js"></script>
+<script src="sky.js"></script>
+<script src="controls.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

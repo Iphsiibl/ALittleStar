@@ -1,0 +1,38 @@
+# ALittleStar · 四季星空
+
+在世界地图上选一个观测点，拖动视角环顾夜空，看看同一片天空随季节怎样变化。
+
+## 离线预览
+
+下载并解压完整项目，用浏览器打开 [index.html](index.html) 即可。星表、银河背景和地图都保存在本地，无需安装依赖或启动服务器。
+
+1. 点击地球按钮，在地图上点选城市或任意经纬度。
+2. 拖动天空环顾四周，用滚轮或双指缩放。鼠标悬停在亮星上查看名称，点击或轻触打开介绍卡。也可以点“寻星”从地平线上方的精选天体中挑选，点准星恢复推荐视角。
+3. 选择季节或播放四季轮转。试着在北京和悉尼分别朝北看，比较北极星的位置和可见性。
+
+默认从北京当年 7 月 21 日的 21:00 开始，点顶部日期可切换到此时此刻。时间采用**地方平太阳时**，按经度每向东 15° 加一小时换算。例如东经 120° 的 21:00 对应 13:00 UTC。它与当地法定时间可能有差异，不计夏令时。点选地图默认保持地方平太阳时，也可以勾选“保持全球同一时刻”对比不同地点。南半球的季节与北半球相反。播放时每步前进一天，钟点保持不变。
+
+## 本地测试
+
+安装 Node.js 后，在项目根目录运行以下命令，验证恒星时、地平坐标、太阳位置及跨日时间换算。
+
+```sh
+node tests/astronomy.test.cjs
+```
+
+## 发布到 GitHub Pages
+
+1. 将完整项目推送到 GitHub 仓库的 `main` 分支，确保 `index.html` 位于仓库根目录。
+2. 打开仓库的 **Settings → Pages**，在 **Build and deployment** 中将 **Source** 设为 **Deploy from a branch**。
+3. 选择 `main` 和 `/ (root)`，点击 **Save**。部署成功后，打开 Pages 设置页显示的网址。后续推送到该分支会自动更新网站。
+
+详见 [GitHub Pages 发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+
+## 精度与数据来源
+
+星图用于识星和比较季节变化。4,103 条恒星记录中有 58 颗可交互的代表星，另有仙女座星系 M31。画面在三维单位球面上旋转相机，通过球极投影绘制。星点亮度、大小、色彩和银河背景为屏幕显示做了调整。计算包含岁差，以 UTC 近似 UT1，忽略章动、恒星自行和大气折射。白天仍显示星位并给出提示，画面未模拟云层、光污染、日月行星和真实地形遮挡。世界地图使用简化海岸线，部分小岛和海湾可能看不见。
+
+- **恒星**采用 Hoffleit 与 Warren 的《耶鲁亮星表》第五版，选取 V 星等不大于 5.8 的条目。参见 [JSON 数据](https://github.com/aduboisforge/Bright-Star-Catalog-JSON)、[NASA HEASARC BSC5P 说明](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)及香港太空馆[亮星中英对照表](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html)。仙女座星系位置和星等来自 [CDS SIMBAD 的 M31 条目](https://simbad.cfa.harvard.edu/simbad/sim-basic?Ident=M31)。
+- **银河背景**采用 NASA’s Goddard Space Flight Center / Scientific Visualization Studio 的 [Deep Star Maps 2020（#4851）](https://science.nasa.gov/svs/deep-star-maps-2020/)，原图为 `milkyway_2020_4k_print.jpg`。可视化制作 Ernie Wright（USRA），技术支持 Laurence Schuler、Ian Jones（ADNET Systems, Inc.），Gaia DR2 数据署名 Gaia team/ESA。
+- **海岸线**取自 [Natural Earth 4.1.0](https://www.naturalearthdata.com/about/terms-of-use/) 的 1:110,000,000 陆地数据，使用 [world-atlas 2.0.2](https://github.com/topojson/world-atlas) 的 TopoJSON 版本。许可声明见 [data/coast.js](data/coast.js)。
+- **天文计算**参考美国海军天文台的[恒星时](https://aa.usno.navy.mil/faq/GAST)、[地平坐标](https://aa.usno.navy.mil/faq/alt_az)和[太阳位置近似算法](https://aa.usno.navy.mil/faq/sun_approx)，以及 [IAU 1976 岁差模型](https://github.com/liberfa/erfa/blob/master/src/prec76.c)。
