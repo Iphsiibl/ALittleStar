@@ -18,6 +18,7 @@
 
 ```sh
 node tests/astronomy.test.cjs
+node tests/projection.test.cjs
 ```
 
 ## 发布到 GitHub Pages
@@ -30,7 +31,9 @@ node tests/astronomy.test.cjs
 
 ## 精度与数据来源
 
-星图用于识星和比较季节变化。4,103 条恒星记录中有 58 颗可交互的代表星，另有仙女座星系 M31。画面在三维单位球面上旋转相机，通过球极投影绘制。星点亮度、大小、色彩和银河背景为屏幕显示做了调整。计算包含岁差，以 UTC 近似 UT1，忽略章动、恒星自行和大气折射。白天仍显示星位并给出提示，画面未模拟云层、光污染、日月行星和真实地形遮挡。世界地图使用简化海岸线，部分小岛和海湾可能看不见。
+星图用于识星和比较季节变化。4,103 条恒星记录中有 58 颗可交互的代表星，另有仙女座星系 M31、月球和七颗行星。画面在三维单位球面上旋转相机，通过球极投影绘制。星点亮度、大小、色彩和银河背景为屏幕显示做了调整。恒星计算包含岁差，以 UTC 近似 UT1，忽略章动和恒星自行。白天仍显示星位并给出提示，画面未模拟云层、光污染、大气折射或真实地形遮挡。世界地图使用简化海岸线，部分小岛和海湾可能看不见。
+
+- **太阳系**使用 Don Cross 的 [Astronomy Engine 2.1.19](https://www.npmjs.com/package/astronomy-engine/v/2.1.19) 浏览器版，MIT 许可保留在 [vendor/astronomy.js](vendor/astronomy.js)。在海拔 0 米处求月球和七颗行星的站心视位置，包含月球视差。以天体中心的几何高度判断升落。月相名称依据地心日月黄经差，亮面比例取地心照明率，天体图标便于辨识，大小经过放大。
 
 - **恒星**采用 Hoffleit 与 Warren 的《耶鲁亮星表》第五版，选取 V 星等不大于 5.8 的条目。参见 [JSON 数据](https://github.com/aduboisforge/Bright-Star-Catalog-JSON)、[NASA HEASARC BSC5P 说明](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html)及香港太空馆[亮星中英对照表](https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html)。仙女座星系位置和星等来自 [CDS SIMBAD 的 M31 条目](https://simbad.cfa.harvard.edu/simbad/sim-basic?Ident=M31)。
 - **银河背景**采用 NASA’s Goddard Space Flight Center / Scientific Visualization Studio 的 [Deep Star Maps 2020（#4851）](https://science.nasa.gov/svs/deep-star-maps-2020/)，原图为 `milkyway_2020_4k_print.jpg`。可视化制作 Ernie Wright（USRA），技术支持 Laurence Schuler、Ian Jones（ADNET Systems, Inc.），Gaia DR2 数据署名 Gaia team/ESA。

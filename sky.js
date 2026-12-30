@@ -74,11 +74,12 @@
       this.canvas.width=Math.round(this.w*dpr); this.canvas.height=Math.round(this.h*dpr);
       this.c.setTransform(dpr,0,0,dpr,0,0);
     }
-    setFrame(frame){
+    setFrame(frame,bodies=[]){
       this.frame=frame;
+      this.bodies=bodies;
       // Three transformed axes form the complete J2000 to local rotation.
       const a=frame.project(0,0), b=frame.project(90,0), d=frame.project(0,90);
-      this.axes=[a,b,d]; this.objects=[];
+      this.axes=[a,b,d]; this.objects=bodies.filter(s=>s.up>=0);
       for(const s of this.stars) {
         s.up=s.i*a.up+s.j*b.up+s.k*d.up;
         if(s.up<0)continue;
@@ -220,21 +221,40 @@
         const r=(1.8+max(0,3.6-s.mag)*.43)*this.zoom**.2;
         orb(c,x,y,s.id===-31?max(2.4,lens*.005):r,s.color,s.id===-31);
       }
+      for(const s of this.bodies){
+        if(s.up<0)continue;
+        const [dx,dy,dz]=rotate(s,cam);
+        if(1+dz<.001)continue;
+        const x=w/2+dx*lens/(1+dz),y=h/2-dy*lens/(1+dz);
+        const r=s.id==='Moon'?11*this.zoom**.35:clamp(4-s.mag*.5,1.85,6)*this.zoom**.23;
+        if(x< -r||x>w+r||y< -r||y>h+r)continue;
+        this.targets.push({x,y,s,r});
+        if(s.id==='Moon'){
+          glow(c,x,y,r*4,s.color,.27*s.lit);
+          c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle='#333950';c.fill();
+          c.save();c.translate(x,y);if(s.phase>180)c.scale(-1,1);
+          c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);
+          c.ellipse(0,0,r*abs(1-2*s.lit),r,0,Math.PI/2,-Math.PI/2,s.lit<.5);
+          c.fillStyle=s.color;c.fill();c.restore();
+        }else orb(c,x,y,r,s.color);
+      }
       this.mark();
     }
     mark(){
       const c=this.c;
-      for(const {x,y,s} of this.targets){
+      for(const {x,y,s,r} of this.targets){
         if(s.id!==this.focus && s.id!==this.hover)continue;
-        c.strokeStyle='#ffdfa3';c.lineWidth=1.2;c.beginPath();c.arc(x,y,15,0,tau);c.stroke();
-        c.beginPath();c.moveTo(x,y-19);c.lineTo(x,y-13);
-        c.moveTo(x,y+13);c.lineTo(x,y+19);c.stroke();
+        const size=max(15,(r||0)+4);
+        c.strokeStyle='#ffdfa3';c.lineWidth=1.2;c.beginPath();c.arc(x,y,size,0,tau);c.stroke();
+        c.beginPath();c.moveTo(x,y-size-4);c.lineTo(x,y-size+2);
+        c.moveTo(x,y+size-2);c.lineTo(x,y+size+4);c.stroke();
       }
     }
     hit(x,y){
       let best=null,distance=matchMedia('(pointer:coarse)').matches?23:15;
       for(const t of this.targets){
         const delta=Math.hypot(x-t.x,y-t.y);
+        if(t.s.id==='Moon'&&delta<=t.r)return t;
         if(delta<distance){best=t;distance=delta}
       }
       return best;

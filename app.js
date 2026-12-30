@@ -24,7 +24,7 @@
     const privateContent={...location,instant,az:sky.az,alt:sky.alt,zoom:sky.zoom,
       lines:sky.lines,focus:sky.focus,sameUtc:$('#same-utc').checked};
     const modelContent={place:location.name||coordinates(),localSolarTime:localTime(),
-      object:window.starNotes[sky.focus]?.[0]||null};
+      object:sky.objects.find(s=>s.id===sky.focus)?.note[0]||null};
     window.openai?.setWidgetState?.({modelContent,privateContent})?.catch(()=>{});
   }
   function restore(state){
@@ -38,7 +38,7 @@
     return true;
   }
   function setTime(){
-    sky.setFrame(Astro.frame(instant,location.lat,location.lon));
+    sky.setFrame(Astro.frame(instant,location.lat,location.lon),Solar.positions(instant,location.lat,location.lon));
     const {date,hour}=localTime(),m=Number(date.slice(5,7));
     season=localSeason(m);
     keys.forEach((button,i)=>button.setAttribute('aria-pressed',String(season===i)));
@@ -80,7 +80,8 @@
     if(!s)return;
     const [cn,en,area,story]=s.note;
     $('#object-name').textContent=cn;$('#latin').textContent=en;
-    $('#taxonomy').textContent=s.id===-31?'螺旋星系 · 仙女座方向':'恒星 · '+area+' · 银河系';
+    $('#taxonomy').textContent=s.solar?(s.phaseName?s.phaseName+' · 照亮 '+(s.lit*100).toFixed(1)+'%':'太阳系 · '+area):
+      s.id===-31?'螺旋星系 · 仙女座方向':'恒星 · '+area+' · 银河系';
     $('#story').textContent=story;
     $('#bearing').textContent=compass(s.az)+' '+(Math.round(s.az)%360)+'°';
     $('#height').textContent='高度 '+s.alt.toFixed(1)+'°';
@@ -181,11 +182,11 @@
   $('#find').onclick=()=>{
     stop();
     const list=$('#catalog');list.replaceChildren();
-    for(const s of [...sky.objects].sort((a,b)=>b.alt-a.alt)){
+    for(const s of [...sky.objects].sort((a,b)=>Number(!!b.solar)-Number(!!a.solar)||b.alt-a.alt)){
       const button=document.createElement('button'),marker=document.createElement('i');
       marker.style.color=s.color;
       const name=document.createElement('span'),position=document.createElement('small');
-      name.textContent=s.note[0];position.textContent=angles(s.az,s.alt);
+      name.textContent=s.note[0]+(s.solar?' · '+(s.phaseName||'行星'):'');position.textContent=angles(s.az,s.alt);
       button.append(marker,name,position);list.append(button);
       button.onclick=()=>{
         ui.catalog.close();
@@ -204,7 +205,11 @@
   });
   function load(state){
     const saved=restore(state);setTime();
-    if(!saved)aim();
+    if(!saved){
+      aim();
+      const moon=sky.objects.find(s=>s.id==='Moon');
+      if(moon){sky.az=(moon.az+14)%360;sky.alt=clamp(moon.alt+12,20,72)}
+    }
     info(sky.objects.find(s=>s.id===sky.focus));paint();
   }
   load(window.openai?.widgetState);
