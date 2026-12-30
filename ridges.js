@@ -94,7 +94,25 @@
         }
       }
     }
-    return {light, snow};
+    const mist = noise(313, 191, .42);
+    // Cache the solid runs of each row. Recolouring walks contiguous pixels and
+    // skips empty sky, buried slopes and the forest floor.
+    const rows = [[], []];
+    for (let layer = 0; layer < 2; layer++) {
+      const upper = profiles[layer], lower = profiles[layer + 1];
+      for (let z = 1; z < H; z++) {
+        let start = -1;
+        for (let x = 0; x <= W; x++) {
+          if (x < W && z <= upper[x] && z + 2 > lower[x]) {
+            if (start < 0) start = x;
+          } else if (start >= 0) {
+            rows[layer].push([z, start, x]);
+            start = -1;
+          }
+        }
+      }
+    }
+    return {light, snow, mist, rows};
   }
 
   function pine(c, x, foot, size, rand) {
@@ -117,16 +135,21 @@
     c.closePath();
   }
 
-  function forest(c, edge, near, season, day) {
+  function strip(height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = height;
+    return canvas;
+  }
+
+  // Pine outlines are independent of weather, season and solar elevation.
+  // Store only the coastal bands, not another two full panoramas.
+  function forestMask(edge, near) {
+    const mask = strip(near ? 48 : 68);
+    const c = mask.getContext('2d');
+    c.translate(0, mask.height - H);
     const rnd = random(near ? 12731 : 39085);
     const groves = noise(near ? 311 : 17, 65, .43);
-    const shades = near ?
-      [['#102639','#265355'],['#0e2335','#215052'],['#1d2333','#55463e'],['#182d44','#46637b']] :
-      [['#1c3349','#427076'],['#193046','#416b73'],['#2d3042','#70616a'],['#263b53','#667f98']];
-    const grad = c.createLinearGradient(0, H - (near ? 28 : 48), 0, H);
-    grad.addColorStop(0, shades[season][day]);
-    grad.addColorStop(1, near ? ['#0b1928','#223d4b'][day] : ['#414b63','#8394a6'][day]);
-    c.fillStyle = grad;
     c.beginPath();
     c.moveTo(0, H);
     for (let x = 0; x <= W; x++) c.lineTo(x, H - edge[x % W]);
@@ -144,6 +167,23 @@
       pine(c, x, H - edge[i] + 1.5, height, rnd);
     }
     c.fill();
+    c.resetTransform();
+    return mask;
+  }
+
+  function forest(target, mask, near, season, day) {
+    const c = mask.getContext('2d');
+    const shades = near ?
+      [['#102639','#265355'],['#0e2335','#215052'],['#1d2333','#55463e'],['#182d44','#46637b']] :
+      [['#1c3349','#427076'],['#193046','#416b73'],['#2d3042','#70616a'],['#263b53','#667f98']];
+    const grad = c.createLinearGradient(0, mask.height - (near ? 28 : 48), 0, mask.height);
+    grad.addColorStop(0, shades[season][day]);
+    grad.addColorStop(1, near ? ['#0b1928','#223d4b'][day] : ['#414b63','#8394a6'][day]);
+    // The opaque gradient changes RGB while preserving the antialiased alpha.
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, mask.height);
+    target.drawImage(mask, 0, H - mask.height);
   }
 
   function hamlets(c, shore) {
@@ -175,15 +215,12 @@
     [[[76,99,129],[155,163,181],[153,183,207],[238,243,248],[192,196,216]],
      [[44,70,99],[104,127,148],[131,153,179],[208,224,235],[145,158,184]]]
   ];
-  function paint(profiles, surface, season, day) {
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
+  function paint(canvas, season, day) {
     const c = canvas.getContext('2d');
     const img = c.createImageData(W, H), pixels = img.data;
     const snowline = [89,108,96,67][season];
     const tint = [[-2,3,1],[-3,0,3],[8,1,-2],[2,5,10]][season];
-    const mist = noise(313, 191, .42);
+    const {light, snow, mist, rows} = surface;
     // One palette per layer, indexed by lighting, to avoid interpolating the
     // rock shadow colors again in each pixel.
     for (let layer = 0; layer < 2; layer++) {
@@ -195,15 +232,15 @@
           ice[3*i+k] = mix(s[k], t[k], i / 255);
         }
       }
-      for (let x = 0; x < W; x++) {
-        const end = Math.max(1, Math.floor(profiles[layer + 1][x]) - 1);
-        const cloud = 75 + 8 * mist[x] - 19 * layer;
-        for (let z = Math.floor(profiles[layer][x]); z >= end; z--) {
-          const i = (H - z) * W + x, q = surface.light[i] * 3;
-          const snow = clamp((surface.snow[i] - snowline) / 11);
-          const f = clamp((cloud - z) / 46), haze = .8 * f * f;
+      for (const [z, start, end] of rows[layer]) {
+        const cloud = 75 - 19 * layer - z;
+        let i = (H - z) * W + start;
+        for (let x = start; x < end; x++, i++) {
+          const q = light[i] * 3;
+          const snowCover = clamp((snow[i] - snowline) / 11);
+          const f = clamp((cloud + mist[x] * 8) / 46), haze = .8 * f * f;
           for (let k = 0; k < 3; k++) {
-            const rock = mix(stone[q+k], ice[q+k], snow);
+            const rock = mix(stone[q+k], ice[q+k], snowCover);
             pixels[i * 4 + k] = mix(rock, fog[k], haze) + tint[k];
           }
           pixels[i * 4 + 3] = 255;
@@ -211,22 +248,37 @@
       }
     }
     c.putImageData(img, 0, 0);
-    forest(c, profiles[2], false, season, day);
-    forest(c, profiles[3], true, season, day);
+    forest(c, masks[0], false, season, day);
+    forest(c, masks[1], true, season, day);
     if (!day) hamlets(c, profiles[3]);
-    return canvas;
   }
 
-  let profiles, surface, currentSeason, textures;
+  let profiles, surface, masks, crest;
+  const textures = [], seasons = [];
+
+  function initProfiles() {
+    profiles = contours.map((_, i) => profile(i));
+    // Even the tallest forest tip is below this range of mountain peaks.
+    crest = Uint8Array.from(profiles[0], (v, x) => H - Math.floor(Math.max(v, profiles[1][x])));
+  }
+
+  // Hit-test the same bilinear alpha as the texture, in CSS coordinates.
+  // Avoid synchronous canvas readback for every star near the horizon.
+  window.ridgeCovers = (x, y, width, height, az, span) => {
+    if (!(x >= 0 && x < width && y >= 0 && y < height && span > 0) ||
+        !Number.isFinite(x + y + width + height + az + span)) return false;
+    if (!profiles) initProfiles();
+    const u = index((az + (x / width - .5) * span) * unit - .5);
+    const i = Math.floor(u), v = y / height * H + .5;
+    return mix(clamp(v - crest[i]), clamp(v - crest[(i + 1) % W]), u - i) >= .5;
+  };
+
   window.drawRidges = (ctx, width, height, az, span, season = 1, daylight = 0) => {
     if (!(width > 0 && height > 0 && span > 0) || !Number.isFinite(az + span)) return;
-    if (!profiles) {
-      profiles = contours.map((_, i) => profile(i));
+    if (!profiles) initProfiles();
+    if (!surface) {
       surface = relief(profiles);
-    }
-    if (currentSeason !== season) {
-      currentSeason = season;
-      textures = [];
+      masks = [forestMask(profiles[2], false), forestMask(profiles[3], true)];
     }
     ctx.save();
     ctx.beginPath();
@@ -237,10 +289,19 @@
     const start = ((az - span / 2) % 360 + 360) % 360;
     for (let day = 0; day <= 1; day++) {
       if ((!day && daylight >= 1) || (day && daylight <= 0)) continue;
-      if (!textures[day]) textures[day] = paint(profiles, surface, season, day);
+      // Keep at most one panorama for each light state across all seasons.
+      if (seasons[day] !== season) {
+        if (!textures[day]) textures[day] = strip(H);
+        paint(textures[day], season, day);
+        seasons[day] = season;
+      }
       if (day) ctx.globalAlpha *= clamp(daylight);
       for (let angle = -start; angle < span; angle += 360) {
-        ctx.drawImage(textures[day], angle * px, 0, 360 * px, height);
+        // Only submit visible source columns, plus a texel for interpolation.
+        const left = Math.max(0, Math.floor(-angle * unit) - 1);
+        const right = Math.min(W, Math.ceil((span - angle) * unit) + 1);
+        const dx = (angle + left / unit) * px, dw = (right - left) / unit * px;
+        ctx.drawImage(textures[day], left, 0, right - left, H, dx, 0, dw, height);
       }
     }
     ctx.restore();

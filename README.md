@@ -34,6 +34,22 @@ node tests/ephemeris.test.cjs
 node tests/planner.test.cjs
 ```
 
+### 浏览器性能对比
+
+可选测试需要 Python 和 Playwright。网站本身仍然可以直接打开。
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/performance.py --frames 90
+```
+
+脚本在 1280 × 720 的无头 Chromium 中依次测试悬停、拖动、滚轮缩放、切换季节、播放和静置。可用 `--root` 指向另一份项目目录，在相同机器和浏览器中比较两个版本。用 `--dpr 2` 测试高分屏。
+
+- `rafHz` 表示动画帧回调频率，`frameP95ms` 表示第 95 百分位的回调间隔。它们会受浏览器和系统负载影响。四季播放仍按整天推进，播放时的回调频率不等于日期更新频率。
+- `timings` 中每项依次是调用次数、平均耗时和第 95 百分位耗时，单位为毫秒。主线程计时包含嵌套调用，不要相加。后台生成高清银河的时间不计入输入处理时间。
+- 交互时优先保持星点位置和选取精度。银河预览按设备速度调整，拖动结束后重绘完整岸线和倒影，高清银河就绪后只应用与当前视角匹配的结果。
+
 ## 发布到 GitHub Pages
 
 1. 将完整项目推送到 GitHub 仓库的 `main` 分支，确保 `index.html` 位于仓库根目录。

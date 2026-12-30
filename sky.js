@@ -54,11 +54,62 @@
     const dot=x*a+y*b+z*d;
     return atan2(y*(dot+d)-b*(1+z),a*(1+z)-x*(dot+d));
   }
+  // Self-contained so the identical sampler can run in a worker, including
+  // when the site is opened from disk without an HTTP server.
+  function sampleSky(im,texture,params){
+    const {W,H,lens,cam,axes,sun,day,daylight,twilight}=params;
+    const {min,max,atan2,abs}=Math, tau=2*Math.PI;
+    const clamp=(v,a,b)=>min(b,max(v,a));
+    const [r,d,n]=axes, [sx,sy,sz]=sun;
+    const tex=texture?.data,tw=texture?.width,th=texture?.height,p=im.data;
+    for(let row=0,q=0;row<H;row++) {
+      const y=(H/2-row-.5)/lens;
+      for(let col=0;col<W;col++,q+=4) {
+        const x=(col+.5-W/2)/lens, z=(1-x*x-y*y)/2, inv=1/(1-z);
+        const up=(cam.cp*y+cam.sp*z)*inv;
+        p[q+3]=255;
+        const fog=1/(1+max(0,up)*5.4),rim=fog*fog;
+        let a=1+fog*23+rim*88,b=6+fog*48+rim*56,g=19+fog*85+rim*35;
+        if(tex){
+          const ra=atan2(x*d[0]+y*d[1]+z*d[2],x*r[0]+y*r[1]+z*r[2]);
+          const dec=Math.asin(clamp((x*n[0]+y*n[1]+z*n[2])*inv,-1,1));
+          const tx=(.5-ra/tau)*tw-.5,ty=clamp((.5-dec/Math.PI)*th-.5,0,th-1.01);
+          const u=Math.floor(tx),v=Math.floor(ty),fx=tx-u,fy=ty-v;
+          const idx=4*(v*tw+(u+tw)%tw),adj=4*(v*tw+(u+1)%tw),stride=tw*4;
+          const intensity=(1-fy)*((1-fx)*tex[idx+1]+fx*tex[adj+1])+
+             fy*((1-fx)*tex[idx+stride+1]+fx*tex[adj+stride+1]);
+          // Suppress plate-carrée sampling artifacts at the celestial poles.
+          const light=max(0,intensity-19)*.69*(1-rim*.85)*min(1,(1.571-abs(dec))*4);
+          a+=light*.93+(tex[idx]-tex[idx+1])*.54;
+          b+=light;g+=light*1.19;
+        }
+        const alignment=twilight?max(0,(sx*x+sy*y+sz*z)*inv):0;
+        const dusk=twilight*(.28+.72*alignment*alignment)*fog;
+        p[q]=a+daylight*18+day*34+dusk*142;
+        p[q+1]=b+daylight*33+day*58+dusk*52;
+        p[q+2]=g+daylight*45+day*68+dusk*14;
+      }
+    }
+  }
+
+  function renderWorker(sample){
+    let texture;
+    self.onmessage=({data})=>{
+      if(data.texture){texture=data.texture;return}
+      const im=new ImageData(data.W,data.H);
+      sample(im,texture,data);
+      self.postMessage(im,[im.data.buffer]);
+    };
+  }
+
   class SkyView {
     constructor(canvas,onLoad) {
       this.canvas=canvas;
       this.c=canvas.getContext('2d',{alpha:false});
       this.bg=document.createElement('canvas');
+      this.preview=document.createElement('canvas');
+      this.previewLimit=304;this.previewCost=7;this.samples=0;
+      this.repaint=onLoad;
       this.texture=null;
       this.lines=true; this.focus=null; this.hover=null; this.objects=[]; this.targets=[];
       this.az=125; this.alt=42; this.zoom=1;
@@ -73,7 +124,8 @@
         const source=document.createElement('canvas');
         source.width=photo.width; source.height=photo.height;
         const c=source.getContext('2d'); c.drawImage(photo,0,0);
-        this.texture=c.getImageData(0,0,source.width,source.height);onLoad();
+        this.texture=c.getImageData(0,0,source.width,source.height);
+        this.initWorker();onLoad();
       };
       photo.src=window.milkyWaySource;
     }
@@ -128,48 +180,91 @@
       this.az=(this.az+clamp(diff,-.45,.45)/rad+360)%360;
       this.alt=pitch/rad;
     }
+    initWorker(){
+      if(typeof Worker==='undefined')return;
+      const source='('+renderWorker.toString()+')('+sampleSky.toString()+')';
+      const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+      try{
+        const worker=this.worker=new Worker(url);
+        worker.postMessage({texture:this.texture});
+        worker.onmessage=({data})=>{
+          const finished=this.busy;
+          this.busy=null;
+          // Replacing the view invalidates any uncompleted high-res job.
+          if(finished===this.scene&&finished.wantHD){
+            const bg=this.bg;
+            if(bg.width!==data.width||bg.height!==data.height){
+              bg.width=data.width;bg.height=data.height;
+            }
+            bg.getContext('2d').putImageData(data,0,0);
+            finished.hd=true;
+            this.repaint();
+          }else if(this.scene?.wantHD)this.renderHD();
+        };
+        worker.onerror=()=>{
+          worker.terminate();this.worker=this.busy=null;
+          if(this.scene?.wantHD)this.repaint();
+        };
+      }catch{
+        this.worker?.terminate();this.worker=null;
+      }finally{URL.revokeObjectURL(url)}
+    }
+    params(cam,limit){
+      const {w,h,frame,lens}=this,scale=min(1,limit/max(w,h));
+      const alt=frame.sun.alt;
+      return {
+        W:max(1,Math.round(w*scale)),H:max(1,Math.round(h*scale)),lens:lens*scale,
+        cam,axes:this.axes.map(axis=>rotate(axis,cam)),sun:rotate(frame.sun,cam),
+        daylight:clamp((alt+17)/17,0,1),day:clamp((alt+5)/22,0,1),
+        twilight:clamp(1-abs(alt+4)/12,0,1)
+      };
+    }
+    renderHD(){
+      // At most one task running and the latest view waiting, never an
+      // unbounded queue of obsolete frames during rapid season changes.
+      if(this.busy)return;
+      this.busy=this.scene;
+      this.worker.postMessage(this.params(this.scene.cam,990));
+    }
     skyBackground(cam,quick){
-      const {w,h,bg,texture}=this;
-      const scale=min(1,(quick?410:990)/max(w,h));
-      const W=max(1,Math.round(w*scale)),H=max(1,Math.round(h*scale));
-      if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
-      const c=bg.getContext('2d'),im=c.createImageData(W,H);
-      const p=im.data, lens=this.lens*scale;
-      const [r,d,n]=this.axes.map(axis=>rotate(axis,cam));
-      const tex=texture?.data,tw=texture?.width,th=texture?.height;
-      const daylight=clamp((this.frame.sun.alt+17)/17,0,1);
-      const day=clamp((this.frame.sun.alt+5)/22,0,1);
-      const twilight=clamp(1-abs(this.frame.sun.alt+4)/12,0,1);
-      const [sx,sy,sz]=rotate(this.frame.sun,cam);
-      for(let row=0,q=0;row<H;row++) {
-        const y=(H/2-row-.5)/lens;
-        for(let col=0;col<W;col++,q+=4) {
-          const x=(col+.5-W/2)/lens, z=(1-x*x-y*y)/2, inv=1/(1-z);
-          const up=(cam.cp*y+cam.sp*z)*inv;
-          p[q+3]=255;
-          const fog=1/(1+max(0,up)*5.4),rim=fog*fog;
-          let a=1+fog*23+rim*88,b=6+fog*48+rim*56,g=19+fog*85+rim*35;
-          if(tex){
-            const ra=atan2(x*d[0]+y*d[1]+z*d[2],x*r[0]+y*r[1]+z*r[2]);
-            const dec=Math.asin(clamp((x*n[0]+y*n[1]+z*n[2])*inv,-1,1));
-            const tx=(.5-ra/tau)*tw-.5,ty=clamp((.5-dec/Math.PI)*th-.5,0,th-1.01);
-            const u=Math.floor(tx),v=Math.floor(ty),fx=tx-u,fy=ty-v;
-            const idx=4*(v*tw+(u+tw)%tw),adj=4*(v*tw+(u+1)%tw),stride=tw*4;
-            const intensity=(1-fy)*((1-fx)*tex[idx+1]+fx*tex[adj+1])+
-               fy*((1-fx)*tex[idx+stride+1]+fx*tex[adj+stride+1]);
-            // Suppress plate-carrée sampling artifacts at the celestial poles.
-            const light=max(0,intensity-19)*.69*(1-rim*.85)*min(1,(1.571-abs(dec))*4);
-            a+=light*.93+(tex[idx]-tex[idx+1])*.54;
-            b+=light;g+=light*1.19;
+      const {w,h,az,alt,zoom,frame,texture}=this;
+      let scene=this.scene;
+      if(!scene||scene.w!==w||scene.h!==h||scene.frame!==frame||scene.texture!==texture||
+          scene.az!==az||scene.alt!==alt||scene.zoom!==zoom){
+        scene=this.scene={w,h,az,alt,zoom,frame,texture,cam};
+      }
+      scene.wantHD=!quick&&!!texture;
+      if(scene.wantHD&&!scene.hd&&this.worker)this.renderHD();
+      const syncHD=scene.wantHD&&!this.worker;
+      if(!scene.hd&&(!scene.preview||syncHD)){
+        const params=this.params(cam,syncHD?990:this.previewLimit);
+        const {W,H}=params;
+        const buffer=syncHD?this.bg:this.preview;
+        if(buffer.width!==W||buffer.height!==H){buffer.width=W;buffer.height=H}
+        const c=buffer.getContext('2d');
+        if(!buffer.pixels||buffer.pixels.width!==W||buffer.pixels.height!==H){
+          buffer.pixels=c.createImageData(W,H);
+        }
+        const start=performance.now();
+        sampleSky(buffer.pixels,texture,params);
+        c.putImageData(buffer.pixels,0,0);
+        if(syncHD)scene.hd=true;
+        else{
+          scene.preview=true;
+          // Only the diffuse Milky Way layer adapts to slow hardware.
+          // Stars, the Moon and hit coordinates retain full precision.
+          if(quick&&texture){
+            const cost=performance.now()-start;
+            this.previewCost=.8*this.previewCost+.2*cost;
+            if(++this.samples%12===0){
+              if(this.previewCost>10)this.previewLimit=max(208,this.previewLimit-48);
+              else if(this.previewCost<4)this.previewLimit=min(410,this.previewLimit+48);
+            }
           }
-          const alignment=max(0,(sx*x+sy*y+sz*z)*inv);
-          const dusk=twilight*(.28+.72*alignment*alignment)*fog;
-          p[q]=a+daylight*18+day*34+dusk*142;
-          p[q+1]=b+daylight*33+day*58+dusk*52;
-          p[q+2]=g+daylight*45+day*68+dusk*14;
         }
       }
-      c.putImageData(im,0,0);this.c.drawImage(bg,0,0,w,h);
+      this.backdrop=scene.hd?this.bg:this.preview;
+      this.c.drawImage(this.backdrop,0,0,w,h);
     }
     horizon(cam) {
       const {c,w,h,lens}=this;
@@ -195,7 +290,7 @@
         c.lineTo(w,h);c.closePath();c.fillStyle=['#2c405a','#15263e','#060f20'][layer];c.fill();
       }
     }
-    draw(quick=false) {
+    draw(quick=false,moving=false) {
       if(!this.frame||!this.w||!this.h)return;
       const {w,h,lens,c}=this,cam=camera(this.az,this.alt);
       this.skyBackground(cam,quick);
@@ -253,23 +348,30 @@
             r=min(r,max(physical,separation*.46));
           }
         }
-        this.targets.push({x,y,s,r});
+        const target={x,y,s,r};
+        this.targets.push(target);
         if(s.id==='Moon'){
           glow(c,x,y,r*5,s.color,.38*s.lit);
-          drawBodyDisc(c,x,y,r,s,projectedLight(s,cam,dx,dy,dz));
+          target.light=projectedLight(s,cam,dx,dy,dz);
+          drawBodyDisc(c,x,y,r,s,target.light);
         }else orb(c,x,y,r,s.color);
       }
-      this.lake?.update(this,quick);
-      this.mark();
+      this.lake?.update(this,quick,moving);
     }
-    mark(){
-      const c=this.c;
-      for(const {x,y,s,r} of this.targets){
-        if(s.id!==this.focus && s.id!==this.hover)continue;
-        const size=max(15,(r||0)+4);
-        c.strokeStyle='#ffdfa3';c.lineWidth=1.2;c.beginPath();c.arc(x,y,size,0,tau);c.stroke();
-        c.beginPath();c.moveTo(x,y-size-4);c.lineTo(x,y-size+2);
-        c.moveTo(x,y+size-2);c.lineTo(x,y+size+4);c.stroke();
+    // During navigation reflect the small sky buffer and bright objects
+    // directly. Reading the large visible canvas would force a raster sync.
+    reflectPreview(c,top,bottom){
+      const src=this.backdrop,scale=src.height/this.h;
+      c.drawImage(src,0,top*scale,src.width,(bottom-top)*scale,0,top,this.w,bottom-top);
+      for(const {x,y,s,r,light} of this.targets){
+        if(y+(r||2)*5<top)continue;
+        if(s.id==='Moon'){
+          glow(c,x,y,r*5,s.color,.38*s.lit);
+          drawBodyDisc(c,x,y,r,s,light);
+        }else{
+          c.fillStyle=s.color;
+          c.beginPath();c.arc(x,y,r||2,0,tau);c.fill();
+        }
       }
     }
     hit(x,y){

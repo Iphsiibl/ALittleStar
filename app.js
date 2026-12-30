@@ -3,9 +3,14 @@
   const root=document.getElementById('als-sky'), $=s=>root.querySelector(s);
   const ui={canvas:$('#firmament'),card:$('#star-card'),tip:$('#hover-name'),map:$('#map-dialog'),
     time:$('#time-dialog'),catalog:$('#list-dialog'),play:$('#play'),day:$('#daylight')};
-  const sky=new SkyView(ui.canvas,()=>paint());
+  const sky=new SkyView(ui.canvas,()=>{if(!queued)paint()});
   sky.lake=new Lakeside($('#lakeside'));
   const keys=[...root.querySelectorAll('[data-season]')];
+  const reticles=root.querySelectorAll('.reticle');
+  const direction=$('#direction'), elevation=$('#elevation');
+  function label(element,text){
+    if(element.textContent!==text)element.textContent=text;
+  }
   const pad=n=>String(n).padStart(2,'0');
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const compass=deg=>['北','东北','东','东南','南','西南','西','西北'][Math.round(deg/45)%8];
@@ -52,7 +57,7 @@
     sky.lake.season=season;
     $('#scenic').setAttribute('aria-pressed',String(sky.lake.enabled));
     keys.forEach((button,i)=>button.setAttribute('aria-pressed',String(season===i)));
-    $('#place span').textContent=location.name||coordinates();
+    label($('#place span'),location.name||coordinates());
     $('#place').title='选择观测地点 · '+coordinates();
     $('#clock span').textContent=m+'月'+Number(date.slice(8))+'日 '+formatHour(hour);
     $('#clock').title=date+' '+formatHour(hour)+' · 地方平太阳时';
@@ -60,19 +65,45 @@
     $('#lines').setAttribute('aria-pressed',String(sky.lines));
     const sun=sky.frame.sun.alt;
     ui.day.hidden=sun< -6;
-    ui.day.textContent=sun>=0?'当地为白天 · 仍展示星位供参考':'当地为晨昏 · 星图忽略天光遮掩';
+    label(ui.day,sun>=0?'当地为白天 · 仍展示星位供参考':'当地为晨昏 · 星图忽略天光遮掩');
     atlas.update();
   }
-  function paint(quick=false){
-    sky.draw(quick);
-    $('#direction').textContent=compass(sky.az)+' '+Math.round(sky.az)%360+'°';
-    $('#elevation').textContent='仰角 '+Math.round(sky.alt)+'°';
+  // Keep selection out of the expensive sky and reflection passes.
+  function mark(){
+    reticles.forEach((el,i)=>{
+      const id=i?sky.hover:sky.focus;
+      const t=id!==null&&(!i||id!==sky.focus)&&sky.targets.find(t=>t.s.id===id);
+      el.hidden=!t;
+      if(!t)return;
+      const r=Math.max(15,(t.r||0)+4);
+      el.style.width=el.style.height=2*r+'px';
+      el.style.transform='translate('+(t.x-r)+'px,'+(t.y-r)+'px)';
+    });
+  }
+  let pendingHover;
+  function paint(quick=false,moving=false){
+    if(!quick){
+      cancelAnimationFrame(queued);queued=0;clearTimeout(finishTimer);
+    }
+    sky.draw(quick,moving);
+    mark();
+    label(direction,compass(sky.az)+' '+Math.round(sky.az)%360+'°');
+    label(elevation,'仰角 '+Math.round(sky.alt)+'°');
+    if(pendingHover&&!queued){
+      const point=pendingHover;
+      pendingHover=null;hover(...point);
+    }
   }
   function schedule(){
-    if(!queued)queued=requestAnimationFrame(()=>{queued=0;paint(true)});
-    clearTimeout(finishTimer);finishTimer=setTimeout(()=>paint(),140);
+    clearTimeout(finishTimer);
+    if(!queued)queued=requestAnimationFrame(()=>{
+      queued=0;paint(true,true);
+      finishTimer=setTimeout(()=>paint(),140);
+    });
   }
   function hover(x,y){
+    if(x===null)pendingHover=null;
+    else if(queued){pendingHover=[x,y];return}
     const target=x===null||playing||sky.immersive?null:sky.hit(x,y);
     const id=target?.s.id??null;
     if(sky.hover===id)return;
@@ -85,10 +116,12 @@
       ui.tip.style.left=clamp(left,4,sky.w-width-4)+'px';
       ui.tip.style.top=clamp(target.y-15,4,sky.h-35)+'px';
     }
-    paint();
+    mark();
   }
   function info(s){
+    pendingHover=null;
     sky.focus=s?.id??null;ui.card.hidden=!s;ui.tip.hidden=true;sky.hover=null;
+    mark();
     if(!s)return;
     const [cn,en,area,story]=s.note;
     $('#object-name').textContent=cn;$('#latin').textContent=en;
@@ -126,13 +159,14 @@
     sky.zoom=1;
   }
   function refresh(recenter=false){
-    stop(); info(null);setTime();
+    stop(false); info(null);setTime();
     if(recenter)aim();
     paint(); remember();
   }
-  function stop(){
+  function stop(redraw=true){
     if(!playing)return;
-    playing=false;cancelAnimationFrame(animation);setPlayButton();paint();remember();
+    playing=false;cancelAnimationFrame(animation);setPlayButton();
+    if(redraw){paint();remember()}
   }
   function setPlayButton(){
     ui.play.setAttribute('aria-pressed',String(playing));
@@ -152,6 +186,7 @@
   }
   ui.play.onclick=()=>{
     if(playing){stop();return}
+    clearTimeout(finishTimer);
     info(null);playing=true;setPlayButton();previousStep=performance.now();advance(previousStep);
   };
   keys.forEach((b,i)=>b.onclick=()=>{
@@ -187,7 +222,7 @@
   root.addEventListener('pointermove',reveal);
   root.addEventListener('pointerdown',reveal);
   $('#scenic').onclick=()=>{
-    stop();sky.lake.enabled=!sky.lake.enabled;
+    stop(false);sky.lake.enabled=!sky.lake.enabled;
     $('#scenic').setAttribute('aria-pressed',String(sky.lake.enabled));
     if(sky.lake.enabled){aim();info(null)}
     paint();remember();
@@ -195,7 +230,7 @@
   $('#lines').onclick=()=>{
     sky.lines=!sky.lines;$('#lines').setAttribute('aria-pressed',String(sky.lines));paint();remember();
   };
-  $('#star-card .close').onclick=()=>{info(null);paint();remember()};
+  $('#star-card .close').onclick=()=>{info(null);remember()};
   root.querySelectorAll('dialog').forEach(dialog=>{
     dialog.querySelector('.close').onclick=()=>dialog.close();
     dialog.addEventListener('click',event=>{
@@ -212,7 +247,7 @@
       e.preventDefault();freeze();return;
     }
     if(e.key==='Escape'){
-      stop();info(null);paint();remember();
+      stop();info(null);remember();
     }
   });
   function travel(lat,lon,name=''){
@@ -263,11 +298,16 @@
   };
   bindSkyControls(ui.canvas,{
     pan(dx,dy){sky.pan(dx,dy);schedule()},
-    zoom(factor,x,y){sky.zoomAt(factor,x,y);schedule()},
+    zoom(factor,x,y){
+      const prev=sky.zoom;
+      sky.zoomAt(factor,x,y);
+      if(sky.zoom!==prev)schedule();
+    },
     hover, stop, save:remember,
     pick(x,y){
       if(sky.immersive){immersive(false);return}
-      info(sky.hit(x,y)?.s);paint();
+      if(queued)paint();
+      info(sky.hit(x,y)?.s);
     },
     reset(){refresh(true)}
   });
