@@ -19,6 +19,11 @@
   const formatHour=h=>pad(Math.floor(h))+':'+pad(Math.floor(h*60+1e-6)%60);
   const localSeason=m=>(Math.floor(m/3)+3+(location.lat<0?2:0))%4;
   const seasonDates=['05-01','07-21','10-24','02-01'];
+  const atlas=mountAtlas({
+    stop,compass,center:id=>focusObject(sky.objects.find(s=>s.id===id)),
+    state:()=>({ms:instant,...location,place:location.name||coordinates(),
+      date:localTime().date,time:formatHour(localTime().hour),bodies:sky.bodies,sun:sky.frame.sun.alt})
+  });
 
   function remember(){
     const privateContent={...location,instant,az:sky.az,alt:sky.alt,zoom:sky.zoom,
@@ -51,6 +56,7 @@
     const sun=sky.frame.sun.alt;
     ui.day.hidden=sun< -6;
     ui.day.textContent=sun>=0?'当地为白天 · 仍展示星位供参考':'当地为晨昏 · 星图忽略天光遮掩';
+    atlas.update();
   }
   function paint(quick=false){
     sky.draw(quick);
@@ -180,6 +186,11 @@
     e.preventDefault();const [h,m]=fields.hour.value.split(':').map(Number);
     instant=Astro.solarToUtc(fields.date.value,h+m/60,location.lon);ui.time.close();refresh();
   };
+  function focusObject(s){
+    if(!s)return;
+    sky.az=s.az;sky.alt=s.alt;sky.zoom=s.id==='Moon'?2.5:1.5;
+    info(s);paint();remember();
+  }
   $('#find').onclick=()=>{
     stop();
     const list=$('#catalog');list.replaceChildren();
@@ -191,8 +202,7 @@
       button.append(marker,name,position);list.append(button);
       button.onclick=()=>{
         ui.catalog.close();
-        sky.az=s.az;sky.alt=s.alt;sky.zoom=1.5;
-        info(s);paint();remember();
+        focusObject(s);
       };
     }
     ui.catalog.showModal();list.scrollTop=0;

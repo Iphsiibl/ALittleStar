@@ -1,0 +1,49 @@
+#als-sky #solar-open {
+  position:absolute; left:var(--gutter); top:91px; border:1px solid var(--edge);
+  padding:6px 13px 6px 9px; gap:9px; text-align:left; font-size:14px;
+  line-height:1.45; border-radius:17px; background:var(--glass); backdrop-filter:blur(12px);
+}
+#als-sky #solar-open:hover { background:#1b2e47 }
+#solar-open svg { color:var(--muted); max-width:13px }
+#solar-open canvas { width:36px; height:36px }
+#phase-preview { display:block; color:var(--gold); font-size:12px }
+#als-sky #atlas {
+  width:min(684px,100% - 26px); font-variant-numeric:tabular-nums;
+  background:radial-gradient(ellipse at 12% 0%,#152b46,transparent 60%),#0b172c;
+  scrollbar-width:thin; scrollbar-color:#3b587c transparent;
+}
+#atlas-place { padding-right:6px }
+#atlas-planets { margin:18px 0 12px; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px }
+#als-sky #atlas-planets button {
+  border-radius:14px; display:flex; flex-direction:column; padding:8px 0;
+  border:1px solid transparent; gap:3px; font-size:14px;
+}
+#als-sky #atlas-planets button[aria-pressed="true"] { border-color:#f8d69f88; color:var(--gold); background:#ffd68912 }
+#atlas-planets canvas { width:44px; height:44px; margin-bottom:2px }
+#atlas-planets small { color:#b0e4db; font-size:11px }
+#atlas-planets .down { color:#9eafc9 }
+#als-sky .atlas-detail { display:flex; gap:24px; align-items:center; justify-content:center; border-top:1px solid var(--edge); padding:16px 0 10px }
+#disc { width:142px; height:142px; flex:none; filter:drop-shadow(0 0 16px #cbe1ff21) }
+#als-sky .atlas-detail h2 { font-size:23px }
+#disc-phase { margin:7px 0; color:var(--gold) }
+#disc-pos,#disc-state { font-size:13px; color:var(--muted) }
+#disc-note { min-height:46px; line-height:1.7 }
+#als-sky .atlas-end { margin-top:18px; border-top:1px solid var(--edge); padding-top:15px; display:flex; gap:12px; align-items:center; justify-content:space-between }
+#als-sky button:disabled { cursor:default; opacity:.52 }
+#als-sky #center-body:disabled { color:var(--ink); background:#384961 }
+@container (max-width:670px) {
+  #atlas-planets { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin:12px 0 8px }
+  #als-sky #atlas-planets button { gap:0; font-size:13px; padding:4px 0; border-radius:11px }
+  #atlas-planets canvas { width:32px; height:32px }
+  #als-sky .atlas-detail { gap:13px; padding:12px 0 }
+  #als-sky .atlas-detail h2 { font-size:18px }
+  #disc { width:clamp(70px,25cqw,110px); height:auto }
+  #disc-phase { font-size:13px; margin:4px 0 }
+  #disc-pos,#disc-state { font-size:12px }
+  #disc-note { font-size:13px }
+  #als-sky #solar-open { top:72px; left:13px; font-size:13px; padding:4px 8px; border-radius:14px; gap:6px }
+  #solar-open canvas { width:29px; height:29px }
+  #phase-preview { font-size:11px }
+  #als-sky #daylight { left:auto; right:12px; top:79px; transform:none; white-space:normal; max-width:calc(100% - 162px); font-size:11px }
+}
+@media(max-height:510px) { #als-sky #solar-open { top:61px } }
