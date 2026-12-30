@@ -27,7 +27,17 @@ body { margin:0; background:#050c19 }
 #als-sky #place::after { content:""; height:16px; border-left:1px solid var(--edge); position:relative; left:13px }
 #als-sky .tools { position:absolute; right:var(--gutter); top:48%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; padding:4px; gap:4px }
 #als-sky .tools button { padding:0; width:44px; height:44px; flex-direction:column; gap:2px; font-size:11px }
-#als-sky #find { height:52px }
+#als-sky #find,#als-sky #immerse { height:49px }
+#als-sky.immersed :is(.top,.tools,.bottom,#solar-open,#daylight,#hover-name,#star-card) { display:none }
+#als-sky #quiet {
+  position:absolute; display:flex; gap:4px; padding:4px; bottom:max(20px,env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); border-radius:28px; border:1px solid var(--edge);
+  background:var(--glass); backdrop-filter:blur(12px); transition:opacity .4s;
+}
+#als-sky #quiet.idle:not(:focus-within):not(:hover) { opacity:0; pointer-events:none }
+#als-sky #quiet #back { color:var(--gold) }
+#als-sky.immersed:has(#quiet.idle) #firmament { cursor:none }
+@media(prefers-reduced-motion:reduce) { #als-sky #quiet { transition:none } }
 #als-sky .tools button[aria-pressed="true"] { color:var(--gold); background:#feca6721 }
 #als-sky .bottom { bottom:0; padding-bottom:max(env(safe-area-inset-bottom),26px); background:linear-gradient(transparent,#020815c9); color:var(--muted); font-size:13px; display:grid; grid-template-columns:1fr auto 1fr }
 #als-sky .bearing { font-variant-numeric:tabular-nums; display:flex; gap:13px; align-items:center }
@@ -114,11 +124,14 @@ body { margin:0; background:#050c19 }
   #als-sky #place::after { left:8px }
 }
 @media (max-height:510px) {
-  #als-sky .tools { top:50%; flex-direction:row; transform:none; top:auto; bottom:68px }
+  #als-sky .tools { flex-direction:row; transform:none; top:auto; bottom:68px }
   #als-sky .top { padding-block:7px }
   #als-sky .bottom { padding-block:7px; display:flex; justify-content:space-around }
   #als-sky .hint { display:none }
   #als-sky #star-card { bottom:69px; padding:12px; max-height:calc(100% - 130px); overflow:auto }
   #als-sky #story { margin:6px 0 }
   #als-sky #daylight { top:60px }
+}
+@media(max-height:620px) and (min-height:511px) {
+  #als-sky .tools { top:49% }
 }

@@ -15,7 +15,7 @@
     Math.abs(location.lon).toFixed(1)+(location.lon<0?'°W':'°E');
   const year=clamp(new Date().getFullYear(),1901,2099);
   let instant=Astro.solarToUtc(year+'-07-21',21,location.lon);
-  let playing=false,animation=0,queued=0,finishTimer=0,season,previousStep=0;
+  let playing=false,animation=0,queued=0,finishTimer=0,season,previousStep=0,quietTimer;
   const localTime=()=>Astro.utcToSolar(instant,location.lon);
   const formatHour=h=>pad(Math.floor(h))+':'+pad(Math.floor(h*60+1e-6)%60);
   const localSeason=m=>(Math.floor(m/3)+3+(location.lat<0?2:0))%4;
@@ -73,7 +73,7 @@
     clearTimeout(finishTimer);finishTimer=setTimeout(()=>paint(),140);
   }
   function hover(x,y){
-    const target=x===null||playing?null:sky.hit(x,y);
+    const target=x===null||playing||sky.immersive?null:sky.hit(x,y);
     const id=target?.s.id??null;
     if(sky.hover===id)return;
     sky.hover=id;ui.tip.hidden=!target;ui.canvas.style.cursor=target?'pointer':'';
@@ -106,6 +106,11 @@
       sky.az=moon?(moon.az+(sky.w<600?10:19))%360:location.lat<0?40:235;
       sky.alt=sky.w<600?13:11;
       sky.zoom=1;
+      if(moon&&moon.alt>44){
+        sky.zoom=.84;
+        const headroom=Math.atan(sky.h*.35/sky.lens)*360/Math.PI;
+        sky.alt=Math.max(sky.alt,moon.alt-headroom);
+      }
       return;
     }
     const month=Number(localTime().date.slice(5,7));
@@ -156,6 +161,31 @@
     refresh(true);
   });
   $('#home').onclick=()=>refresh(true);
+  function reveal(){
+    if(!sky.immersive)return;
+    clearTimeout(quietTimer);
+    $('#quiet').classList.remove('idle');
+    quietTimer=setTimeout(()=>$('#quiet').classList.add('idle'),2500);
+  }
+  function immersive(on){
+    info(null);sky.immersive=on;
+    root.classList.toggle('immersed',on);
+    $('#quiet').hidden=!on;
+    $('#freeze').hidden=!sky.lake.enabled||sky.lake.motion.matches;
+    if(on)reveal();
+    else{clearTimeout(quietTimer);$('#immerse').focus({preventScroll:true})}
+    paint();remember();
+  }
+  function freeze(){
+    sky.lake.frozen=!sky.lake.frozen;
+    $('#freeze').textContent=sky.lake.frozen?'继续风景':'暂停风景';
+    $('#freeze').blur();reveal();paint();
+  }
+  $('#immerse').onclick=()=>immersive(true);
+  $('#back').onclick=()=>immersive(false);
+  $('#freeze').onclick=freeze;
+  root.addEventListener('pointermove',reveal);
+  root.addEventListener('pointerdown',reveal);
   $('#scenic').onclick=()=>{
     stop();sky.lake.enabled=!sky.lake.enabled;
     $('#scenic').setAttribute('aria-pressed',String(sky.lake.enabled));
@@ -175,7 +205,13 @@
     });
   });
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!$('dialog[open]')){
+    if($('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+    if(e.key.toLowerCase()==='i'&&!e.repeat){immersive(!sky.immersive);return}
+    if(sky.immersive&&e.key==='Escape'){immersive(false);return}
+    if(sky.immersive&&e.code==='Space'&&!e.repeat&&!$('#freeze').hidden&&!e.target.closest?.('button')){
+      e.preventDefault();freeze();return;
+    }
+    if(e.key==='Escape'){
       stop();info(null);paint();remember();
     }
   });
@@ -229,7 +265,10 @@
     pan(dx,dy){sky.pan(dx,dy);schedule()},
     zoom(factor,x,y){sky.zoomAt(factor,x,y);schedule()},
     hover, stop, save:remember,
-    pick(x,y){info(sky.hit(x,y)?.s);paint()},
+    pick(x,y){
+      if(sky.immersive){immersive(false);return}
+      info(sky.hit(x,y)?.s);paint();
+    },
     reset(){refresh(true)}
   });
   function load(state){

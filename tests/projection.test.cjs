@@ -107,4 +107,31 @@ for (const [id, date, lat, lon] of [
   }
 }
 
+// Nearby bodies must remain independently selectable at a close approach.
+window.Astronomy = require("../vendor/astronomy.js");
+require("../solar.js");
+const { Solar } = window;
+const ms = Astro.solarToUtc("2026-11-03", 5, 116.4);
+const bodies = Solar.positions(ms, 39.9, 116.4);
+const jupiter = bodies.find(s => s.id === "Jupiter");
+const moon = bodies.find(s => s.id === "Moon");
+let lightDirection;
+global.drawBodyDisc = (c, x, y, radius, s, angle) => {
+  assert.equal(s.id, "Moon");
+  lightDirection = angle;
+};
+const closePair = new SkyView(canvas(1366, 768), () => {});
+closePair.setFrame(Astro.frame(ms, 39.9, 116.4), bodies);
+closePair.az = jupiter.az;
+closePair.alt = jupiter.alt;
+closePair.zoom = 1.5;
+closePair.draw(true);
+assert.equal(closePair.hit(683, 384).s.id, "Jupiter");
+const lunarTarget = closePair.targets.find(t => t.s.id === "Moon");
+assert.equal(closePair.hit(lunarTarget.x, lunarTarget.y).s.id, "Moon");
+closePair.az = moon.az;
+closePair.alt = moon.alt;
+closePair.draw(true);
+near(lightDirection, Solar.brightLimb(moon), 1e-9);
+
 console.log("Projection tests passed.");

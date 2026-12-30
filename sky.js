@@ -220,7 +220,7 @@
         c.fillStyle=s.color; c.beginPath();c.arc(x,y,radius,0,tau);c.fill();
       }
       c.globalAlpha=1;
-      if(this.lines){
+      if(this.lines&&!this.immersive){
         c.save();c.setLineDash([3,6]);c.lineWidth=1;c.strokeStyle='#cae4ff66';
         for(const path of patterns){
           c.beginPath();
@@ -242,8 +242,17 @@
         const [dx,dy,dz]=rotate(s,cam);
         if(1+dz<.001)continue;
         const x=w/2+dx*lens/(1+dz),y=h/2-dy*lens/(1+dz);
-        const r=s.id==='Moon'?13*this.zoom**.51:clamp(4-s.mag*.5,1.85,6)*this.zoom**.23;
+        let r=s.id==='Moon'?13*this.zoom**.51:clamp(4-s.mag*.5,1.85,6)*this.zoom**.23;
         if(x< -r||x>w+r||y< -r||y>h+r)continue;
+        if(s.id==='Moon'){
+          // Don't let the enlarged icon create a false occultation near a
+          // planet. At conjunction, scale back toward the lunar angular radius.
+          const physical=Math.asin(1737.4/(s.dist*149597870.7))*lens/(1+dz);
+          for(const t of this.targets){
+            const separation=Math.hypot(t.x-x,t.y-y);
+            r=min(r,max(physical,separation*.46));
+          }
+        }
         this.targets.push({x,y,s,r});
         if(s.id==='Moon'){
           glow(c,x,y,r*5,s.color,.38*s.lit);

@@ -9,14 +9,19 @@
       this.shore=new Shore(document.getElementById('shore'),document.getElementById('wildlife'));
       this.mirror=document.createElement('canvas');
       this.enabled=true;
+      this.frozen=false;
+      this.elapsed=0;
       this.season=1;
       this.motion=matchMedia('(prefers-reduced-motion: reduce)');
       this.tick=ms=>{
         this.frame=0;
-        if(!this.visible||this.motion.matches||document.hidden)return;
+        if(!this.visible||this.motion.matches||this.frozen||document.hidden)return;
         if(ms-this.prev>55){
+          if(!document.querySelector('#als-sky dialog[open]')){
+            this.elapsed+=min(.12,(ms-this.prev)/1000);
+            this.water(this.elapsed);
+          }
           this.prev=ms;
-          if(!document.querySelector('#als-sky dialog[open]'))this.water(ms/1000);
         }
         this.frame=requestAnimationFrame(this.tick);
       };
@@ -62,8 +67,8 @@
       back.drawImage(canvas,0,0,w,h);
       this.moon=view.targets.find(t=>t.s.id==='Moon'&&t.y<y);
       this.prev=performance.now();
-      this.water(this.motion.matches?0:this.prev/1000);
-      if(!this.frame&&!this.motion.matches)this.frame=requestAnimationFrame(this.tick);
+      this.water(this.elapsed);
+      if(!this.frame&&!this.motion.matches&&!this.frozen)this.frame=requestAnimationFrame(this.tick);
     }
     water(t){
       const {w,h,y,daylight,quick}=this.props;
