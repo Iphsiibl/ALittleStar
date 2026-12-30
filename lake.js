@@ -80,7 +80,9 @@
       }
       c.globalAlpha=1;
       const wash=c.createLinearGradient(0,y,0,y+.42*h);
-      wash.addColorStop(0,'#42638a24');wash.addColorStop(.37,'#15305233');wash.addColorStop(1,'#06172eb8');
+      wash.addColorStop(0,['#5fae952e','#42638a24','#be6d4126','#bddff542'][this.season]);
+      wash.addColorStop(.37,['#25565933','#15305233','#57354136','#6792b344'][this.season]);
+      wash.addColorStop(1,daylight>.7?'#12375094':'#06172eb8');
       c.fillStyle=wash;c.fillRect(0,y,w,h-y);
       const m=this.moon;
       // Narrow glints spread out and grow longer closer to the viewer.

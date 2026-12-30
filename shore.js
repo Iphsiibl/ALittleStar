@@ -39,6 +39,7 @@
   class Shore {
     constructor(land,animals){
       this.land=land;this.animals=animals;
+      this.weather=new SeasonalShore(document.getElementById('weather'));
       this.c=land.getContext('2d',{willReadFrequently:true});this.a=animals.getContext('2d');
     }
     layout(view,water,season,daylight,enabled){
@@ -51,6 +52,7 @@
       const bankWidth=x+size*.92;
       this.anim={x,ground,size,season,daylight};
       animals.hidden=!enabled||ground-size>h||water>=h;
+      this.weather.resize(w,h,water,daylight,season,animals.hidden);
       land.hidden=!enabled||ground-h*.57*scale>h;
       if(land.hidden)return;
       const ratio=view.canvas.width/w;
@@ -60,8 +62,8 @@
       c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
       if(!this.trees)this.trees=Array.from({length:5},(_,i)=>evergreen(i*371+72,i>1));
       const rand=random(138);
-      const base=daylight>.5?'#162a36':'#050e1b';
-      const stone=daylight>.5?'#395267':'#132339';
+      const base=daylight>.5?'#162a36':['#061519','#050e1b','#191219','#0b1827'][season];
+      const stone=daylight>.5?'#395267':['#14302e','#132339','#4e3029','#426182'][season];
       const side=(right,width,foot)=>{
         c.save();if(right){c.translate(w,0);c.scale(-1,1)}
         const height=min(h*.58,w*.43)*scale;
@@ -87,6 +89,7 @@
           c.fillStyle=stone;c.beginPath();c.ellipse(px,py,r,dy,-.23+rand()*.4,0,2*PI);c.fill();
           c.fillStyle=base;c.beginPath();c.ellipse(px-1,py+2,r*1.07,dy,0,0,2*PI);c.fill();
         }
+        this.weather.bank(c,width,foot,size,line,rand,right);
         c.lineWidth=.8;
         for(let i=0;i<360;i++){
           const v=rand(),sx=width*v,sy=line(v)+1.2;
@@ -116,6 +119,7 @@
       const {size,season,daylight}=this.anim;
       this.a.clearRect(0,0,size*2,size*1.3);
       drawWildlife(this.a,.92*size,1.16*size,size,t,season,daylight);
+      this.weather.draw(t);
     }
   }
   window.Shore=Shore;

@@ -138,6 +138,9 @@
       const [r,d,n]=this.axes.map(axis=>rotate(axis,cam));
       const tex=texture?.data,tw=texture?.width,th=texture?.height;
       const daylight=clamp((this.frame.sun.alt+17)/17,0,1);
+      const day=clamp((this.frame.sun.alt+5)/22,0,1);
+      const twilight=clamp(1-abs(this.frame.sun.alt+4)/12,0,1);
+      const [sx,sy,sz]=rotate(this.frame.sun,cam);
       for(let row=0,q=0;row<H;row++) {
         const y=(H/2-row-.5)/lens;
         for(let col=0;col<W;col++,q+=4) {
@@ -159,7 +162,11 @@
             a+=light*.93+(tex[idx]-tex[idx+1])*.54;
             b+=light;g+=light*1.19;
           }
-          p[q]=a+daylight*18;p[q+1]=b+daylight*33;p[q+2]=g+daylight*45;
+          const alignment=max(0,(sx*x+sy*y+sz*z)*inv);
+          const dusk=twilight*(.28+.72*alignment*alignment)*fog;
+          p[q]=a+daylight*18+day*34+dusk*142;
+          p[q+1]=b+daylight*33+day*58+dusk*52;
+          p[q+2]=g+daylight*45+day*68+dusk*14;
         }
       }
       c.putImageData(im,0,0);this.c.drawImage(bg,0,0,w,h);
