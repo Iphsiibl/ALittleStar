@@ -4,6 +4,7 @@
   const ui={canvas:$('#firmament'),card:$('#star-card'),tip:$('#hover-name'),map:$('#map-dialog'),
     time:$('#time-dialog'),catalog:$('#list-dialog'),play:$('#play'),day:$('#daylight')};
   const sky=new SkyView(ui.canvas,()=>paint());
+  sky.lake=new Lakeside($('#lakeside'));
   const keys=[...root.querySelectorAll('[data-season]')];
   const pad=n=>String(n).padStart(2,'0');
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -28,7 +29,7 @@
 
   function remember(){
     const privateContent={...location,instant,az:sky.az,alt:sky.alt,zoom:sky.zoom,
-      lines:sky.lines,focus:sky.focus,sameUtc:$('#same-utc').checked};
+      lines:sky.lines,focus:sky.focus,sameUtc:$('#same-utc').checked,scenic:sky.lake.enabled};
     const modelContent={place:location.name||coordinates(),localSolarTime:localTime(),
       object:sky.objects.find(s=>s.id===sky.focus)?.note[0]||null};
     window.openai?.setWidgetState?.({modelContent,privateContent})?.catch(()=>{});
@@ -41,12 +42,15 @@
     Object.assign(sky,{az:(p.az%360+360)%360,alt:clamp(p.alt,0,90),zoom:clamp(p.zoom,.83,7),
       lines:p.lines!==false,focus:p.focus??null});
     $('#same-utc').checked=!!p.sameUtc;instant=p.instant;
+    sky.lake.enabled=p.scenic!==false;
     return true;
   }
   function setTime(){
     sky.setFrame(Astro.frame(instant,location.lat,location.lon),Solar.positions(instant,location.lat,location.lon));
     const {date,hour}=localTime(),m=Number(date.slice(5,7));
     season=localSeason(m);
+    sky.lake.season=season;
+    $('#scenic').setAttribute('aria-pressed',String(sky.lake.enabled));
     keys.forEach((button,i)=>button.setAttribute('aria-pressed',String(season===i)));
     $('#place span').textContent=location.name||coordinates();
     $('#place').title='选择观测地点 · '+coordinates();
@@ -97,6 +101,13 @@
     drawPortrait($('#medallion'),s);
   }
   function aim(){
+    if(sky.lake.enabled){
+      const moon=sky.objects.find(s=>s.id==='Moon');
+      sky.az=moon?(moon.az+(sky.w<600?10:19))%360:location.lat<0?40:235;
+      sky.alt=sky.w<600?13:11;
+      sky.zoom=1;
+      return;
+    }
     const month=Number(localTime().date.slice(5,7));
     const guide=[[5340,5056,4534],[7001,7924,7557],[15,8775,8781,39,-31],[2491,2943,2061]];
     const ids=guide[(Math.floor(month/3)+3)%4];
@@ -145,6 +156,12 @@
     refresh(true);
   });
   $('#home').onclick=()=>refresh(true);
+  $('#scenic').onclick=()=>{
+    stop();sky.lake.enabled=!sky.lake.enabled;
+    $('#scenic').setAttribute('aria-pressed',String(sky.lake.enabled));
+    if(sky.lake.enabled){aim();info(null)}
+    paint();remember();
+  };
   $('#lines').onclick=()=>{
     sky.lines=!sky.lines;$('#lines').setAttribute('aria-pressed',String(sky.lines));paint();remember();
   };
@@ -217,11 +234,7 @@
   });
   function load(state){
     const saved=restore(state);setTime();
-    if(!saved){
-      aim();
-      const moon=sky.objects.find(s=>s.id==='Moon');
-      if(moon){sky.az=(moon.az+14)%360;sky.alt=clamp(moon.alt+12,20,72)}
-    }
+    if(!saved)aim();
     info(sky.objects.find(s=>s.id===sky.focus));paint();
   }
   load(window.openai?.widgetState);

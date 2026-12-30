@@ -192,7 +192,7 @@
       if(!this.frame||!this.w||!this.h)return;
       const {w,h,lens,c}=this,cam=camera(this.az,this.alt);
       this.skyBackground(cam,quick);
-      this.horizon(cam);
+      if(!this.lake?.enabled)this.horizon(cam);
       const named=new Map(); this.targets=[];
       for(let i=this.stars.length-1;i>=0;i--){
         const s=this.stars[i];
@@ -243,6 +243,7 @@
           drawBodyDisc(c,x,y,r,s,projectedLight(s,cam,dx,dy,dz));
         }else orb(c,x,y,r,s.color);
       }
+      this.lake?.update(this,quick);
       this.mark();
     }
     mark(){

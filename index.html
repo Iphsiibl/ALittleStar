@@ -21,8 +21,10 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4v16l14-8z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+    <symbol id="i-lake" viewBox="0 0 24 24"><path d="m2 16 7-12 6 10 3-5 4 7zM4 20h16M6 9l3 1.6L12 9"/></symbol>
   </svg>
   <canvas id="firmament" aria-label="三维星空，拖动环顾，滚轮或双指缩放。也可用寻星列表选择天体。"></canvas>
+  <canvas id="lakeside" aria-hidden="true"></canvas>
   <header class="top">
     <div class="brand">
       <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="19" cy="22" rx="20" ry="6.8" transform="rotate(-36 19 22)" stroke-width="1.15"/><path stroke="none" fill="currentColor" d="M19 2C20 17 21.5 19.5 34 20.5C21.5 21.5 20 24 19 38C18 24 16.5 21.5 4 20.5C16.5 19.5 18 17 19 2ZM32 1L33.3 5.3L37.5 6.5L33.3 7.7L32 12L30.7 7.7L26.5 6.5Z"/></svg>
@@ -43,6 +45,7 @@
   <div class="tools">
     <button type="button" id="find" aria-label="寻星" aria-haspopup="dialog"><svg><use href="#i-find"/></svg><span>寻星</span></button>
     <button type="button" id="lines" aria-label="星群连线" aria-pressed="true" title="星群连线"><svg><use href="#i-line"/></svg></button>
+    <button type="button" id="scenic" aria-label="湖畔风景" aria-pressed="true" title="切换湖畔风景"><svg><use href="#i-lake"/></svg></button>
     <button type="button" id="home" aria-label="回到推荐视角" title="回到推荐视角"><svg><use href="#i-home"/></svg></button>
   </div>
   <aside id="star-card" aria-live="polite" hidden>
@@ -161,6 +164,8 @@
 <script src="planner.js"></script>
 <script src="altitude.js"></script>
 <script src="discs.js"></script>
+<script src="ridges.js"></script>
+<script src="lake.js"></script>
 <script src="sky.js"></script>
 <script src="controls.js"></script>
 <script src="atlas.js"></script>

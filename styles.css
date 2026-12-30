@@ -15,6 +15,7 @@ body { margin:0; background:#050c19 }
 #als-sky button:hover { background:#c7e1ff20 }
 #als-sky button:focus-visible,#als-sky input:focus-visible { outline:2px solid var(--gold); outline-offset:2px }
 #firmament { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
+#lakeside { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #als-sky .top,#als-sky .bottom { display:flex; align-items:center; justify-content:space-between; position:absolute; left:0; right:0; padding:26px var(--gutter); pointer-events:none; gap:12px; text-shadow:0 1px 8px #020814 }
 #als-sky .top { top:0; background:linear-gradient(#030919a3,transparent); padding-top:max(env(safe-area-inset-top),24px) }
 #als-sky .brand { display:flex; align-items:center; gap:12px; font:normal 25px Georgia,'Times New Roman',serif; color:var(--gold); letter-spacing:.5px; white-space:nowrap }
@@ -112,6 +113,7 @@ body { margin:0; background:#050c19 }
   #als-sky #place::after { left:8px }
 }
 @media (max-height:510px) {
+  #als-sky .tools { top:50%; flex-direction:row; transform:none; top:auto; bottom:68px }
   #als-sky .top { padding-block:7px }
   #als-sky .bottom { padding-block:7px; display:flex; justify-content:space-around }
   #als-sky .hint { display:none }
